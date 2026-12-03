@@ -150,9 +150,16 @@ function report(s,p){
   <b>Ответы:</b><ol>${s.answers.map(x=>{const o=s.test.scale.find(o=>o.l===x.a);return`<li>${esc(x.q)}: <b>${esc(x.a)}</b>${o?` <span class="mu">(${o.s} из ${top})</span>`:""}</li>`}).join("")}</ol></div>`;
 }
 async function staff(){
-  $("#body").innerHTML=`<form class="card" id="f"><h2>Добавить психолога</h2><p class="mu">Сначала создайте пользователя в Supabase (Authentication, Users, Add user), затем впишите его email здесь.</p><label>Email психолога<input id="se" type="email" required></label><button>Добавить</button></form><div class="card"><h2>Сотрудники</h2><div id="st"></div></div>`;
+  $("#body").innerHTML=`<form class="card" id="f"><h2>Добавить психолога</h2><p class="mu">Придумайте психологу пароль и передайте лично. Если аккаунт с этим email уже есть, ему вернётся доступ, а пароль останется прежним.</p><label>Email психолога<input id="se" type="email" required></label><label>Пароль (от 8 символов)<input id="sp" type="text" minlength="8" autocomplete="off" required></label><button>Добавить</button></form><div class="card"><h2>Сотрудники</h2><div id="st"></div></div>`;
   const show=async()=>{const l=check(await db.rpc("staff_list"));if($("#st"))$("#st").innerHTML=l.map(x=>`<div class="q row"><span class="grow">${esc(x.email)} <span class="mu">· ${x.is_admin?"администратор":"психолог"}</span></span>${x.is_admin?"":`<button class="g" data-r="${esc(x.user_id)}">Убрать доступ</button>`}</div>`).join("")};
-  $("#f").onsubmit=async e=>{e.preventDefault();check(await db.rpc("staff_add",{p_email:$("#se").value}));e.target.reset();toast("Психолог добавлен");show()};
+  $("#f").onsubmit=async e=>{e.preventDefault();const form=e.target,email=$("#se").value.trim(),password=$("#sp").value,b=form.querySelector("button");b.disabled=true;
+    try{
+      // отдельное подключение, чтобы администратор не вышел из своего аккаунта
+      const tmp=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"new-staff"}});
+      const r=await tmp.auth.signUp({email,password}),old=r.error&&/already/i.test(r.error.message);
+      if(r.error&&!old)return toast("Не удалось создать: "+r.error.message);
+      check(await db.rpc("staff_add",{p_email:email}));form.reset();toast(old?"Доступ выдан, пароль прежний":"Психолог добавлен");show();
+    }finally{b.disabled=false}};
   $("#st").onclick=async e=>{const id=e.target.dataset.r;if(id&&confirm("Убрать доступ?")){check(await db.rpc("staff_remove",{p_id:id}));show()}};
   show();
 }
