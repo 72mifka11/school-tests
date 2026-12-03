@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Психологические тесты</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#23262b;--mu:#6b7280;--ac:#3d7a6b;--acx:#fff;--bd:#e2e0d8;--ok:#2f8f5b;--wn:#b57a10;--er:#c0392b}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1b1d1f;--card:#26292c;--tx:#eceae4;--mu:#9aa0a6;--ac:#6bb5a3;--acx:#10201c;--bd:#3a3e42;--ok:#5cc58b;--wn:#e0aa4a;--er:#e57366}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}h1{font-size:22px}h2{font-size:18px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px;min-width:0}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;margin:4px 0 10px}textarea{min-height:100px}
+button{background:var(--ac);color:var(--acx);border:1px solid var(--ac);border-radius:10px;padding:10px 15px;font:inherit;font-weight:600;cursor:pointer}
+button.g{background:transparent;color:var(--tx);border-color:var(--bd)}button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1}
+.mu{color:var(--mu);font-size:14px}.er{color:var(--er)}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--bd);vertical-align:top;font-size:15px}
+.new{color:var(--mu)}.started{color:var(--wn)}.done{color:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stats div{border:1px solid var(--bd);border-radius:10px;padding:8px;text-align:center}.stats b{display:block;font-size:22px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:6px;animation:p 1.5s infinite}.dot.off{background:var(--er)}@keyframes p{50%{opacity:.3}}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:var(--ac);transition:width .5s}
+.q{padding:12px 0;border-bottom:1px solid var(--bd)}.opt{display:block;padding:10px;border:1px solid var(--bd);border-radius:10px;margin:6px 0;cursor:pointer;transition:.2s}.opt:hover,.opt:has(:checked){border-color:var(--ac)}.opt input{width:auto;margin:0 8px 0 0}
+.lib{display:grid;gap:10px}.lib>div{border:1px solid var(--bd);border-radius:10px;padding:12px}
+.card{animation:in .3s}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.flash{animation:f 2s}@keyframes f{from{background:rgba(107,181,163,.35)}}
+#toasts{position:fixed;right:12px;bottom:12px;display:grid;gap:8px}#toasts div{background:var(--tx);color:var(--bg);padding:11px 14px;border-radius:10px;animation:in .3s}
+@media(min-width:960px){main.wide{max-width:1240px}.cols{display:grid;grid-template-columns:320px 1fr;gap:14px;align-items:start}.side{position:sticky;top:14px}.lib{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main id="app"><p class="mu">Загрузка…</p></main><div id="toasts" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ===== ВСТАВЬТЕ ДАННЫЕ СВОЕГО ПРОЕКТА SUPABASE =====
+const SUPABASE_URL = "https://lqrjqoknrywfjaqafqxv.supabase.co";
+const SUPABASE_KEY = "sb_publishable_NWLUu0BnE3e4A39lqnJJOg_wOomi8Xp"; // НЕ secret и НЕ service_role!
+// ====================================================
+
+const SCALE=[{l:"Никогда",s:0},{l:"Иногда",s:1},{l:"Часто",s:2},{l:"Почти всегда",s:3}];
+const LIB=[
+["Школьная тревожность","Высокий балл: больше тревоги, связанной со школой.",["Я волнуюсь перед уроками","Я боюсь отвечать у доски","Перед контрольной мне трудно успокоиться","Я переживаю из-за оценок","Я боюсь, что учитель будет мной недоволен","Мне не хочется идти в школу из-за волнения"]],
+["Стресс и переутомление","Высокий балл: больше признаков усталости и напряжения.",["Я чувствую усталость уже с утра","Мне не хватает времени на отдых","Мне трудно сосредоточиться","Я раздражаюсь из-за мелочей","Мне трудно заснуть из-за мыслей о делах","Мне кажется, что заданий слишком много"]],
+["Неуверенность в себе","Высокий балл: сильнее неуверенность в себе.",["Мне кажется, что у других получается лучше","Я боюсь высказать своё мнение","Я сомневаюсь, что справлюсь с новым делом","Я долго переживаю из-за своих ошибок","Мне трудно принять похвалу","Я отказываюсь пробовать из страха неудачи"]],
+["Учебная мотивация","Высокий балл: выше интерес к учёбе.",["Мне интересно узнавать новое на уроках","Я стараюсь разобраться в трудной теме","Я понимаю, зачем мне учиться","Я радуюсь, когда решаю сложную задачу","Я сам(а) ищу информацию по интересным темам","Я довожу задания до конца"]],
+["Отношения в классе","Высокий балл: ученик лучше чувствует себя в классе.",["Мне комфортно в моём классе","У меня есть с кем поговорить","Одноклассники помогают, когда трудно","Меня слушают, когда я говорю","Меня приглашают в общие дела","Я могу быть собой среди одноклассников"]]
+].map(([title,description,questions])=>({title,description,questions,scale:SCALE}));
+
+const $=s=>document.querySelector(s),app=$("#app");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ABC="abcdefghjkmnpqrstuvwxyz23456789";
+const genCode=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>ABC[x%ABC.length]).join("");
+const time=t=>t?new Date(t).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+let db,tests=[],students=[],tab="students",open=null,channel=null,timer=null,loaded=false,changed=new Set(),updated="",online=false;
+
+function toast(t){const d=document.createElement("div");d.textContent=t;$("#toasts").append(d);setTimeout(()=>d.remove(),5000)}
+function check(r){if(r.error){toast("Ошибка: "+r.error.message);throw r.error}return r.data}
+
+function login(msg=""){
+  app.className="";
+  app.innerHTML=`<h1>Психологические тесты</h1>
+  <form class="card" id="sf"><h2>Я ученик</h2><label>Код от психолога<input id="code" autocapitalize="off" autocomplete="off" required></label><button>Войти</button></form>
+  <form class="card" id="tf"><h2>Я психолог</h2><label>Email<input id="em" type="email" required></label><label>Пароль<input id="pw" type="password" required></label><button class="g">Войти</button></form>
+  <p class="er">${esc(msg)}</p>`;
+  $("#sf").onsubmit=e=>{e.preventDefault();student($("#code").value.trim().toLowerCase())};
+  $("#tf").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("#em").value.trim(),password:$("#pw").value});error?login("Неверный email или пароль"):enter()};
+}
+
+async function student(code){
+  const {data:u,error}=await db.rpc("student_open",{p_code:code});
+  if(error)return login("Ошибка соединения: "+error.message);
+  if(!u)return login("Код не найден");
+  if(u.status==="done"){app.innerHTML=`<div class="card"><h1>Спасибо, ${esc(u.name)}!</h1><p>Тест пройден. Результат увидит психолог.</p><button id="out">Выйти</button></div>`;$("#out").onclick=()=>login();return}
+  const t=u.test,n=t.questions.length;
+  app.innerHTML=`<h1>Привет, ${esc(u.name)}!</h1><form class="card" id="f"><h2>${esc(t.title)}</h2><p class="mu">Отвечай честно: правильных и неправильных ответов нет.</p><div class="bar"><i id="pr" style="width:0"></i></div>
+  ${t.questions.map((q,i)=>`<div class="q"><b>${i+1}. ${esc(q)}</b>${t.scale.map((o,j)=>`<label class="opt"><input type="radio" name="q${i}" value="${j}" required>${esc(o.l)}</label>`).join("")}</div>`).join("")}<p><button>Завершить</button></p></form>`;
+  const f=$("#f");
+  f.onchange=()=>$("#pr").style.width=f.querySelectorAll(":checked").length/n*100+"%";
+  f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector("button");b.disabled=true;
+    const r=await db.rpc("student_submit",{p_code:code,p_answers:t.questions.map((_,i)=>+f.elements["q"+i].value)});
+    if(r.error){b.disabled=false;toast("Не удалось сохранить: "+r.error.message)}else student(code)};
+}
+
+async function enter(){
+  const r=await db.rpc("is_teacher");
+  if(r.error||!r.data){await db.auth.signOut();return login("Нет прав психолога")}
+  loaded=false;students=[];teacher();await load();
+  channel=db.channel("students").on("postgres_changes",{event:"*",schema:"public",table:"students"},load)
+    .subscribe(s=>{online=s==="SUBSCRIBED";if(online)load();else live()});
+  timer=setInterval(load,30000); // подстраховка при обрыве связи
+}
+async function leave(){clearInterval(timer);if(channel)await db.removeChannel(channel);channel=null;await db.auth.signOut();students=[];tests=[];login()}
+
+async function load(){
+  const [a,b]=await Promise.all([db.from("students").select("*").order("created_at",{ascending:false}),db.from("tests").select("*").order("created_at")]);
+  const s=check(a);tests=check(b);
+  if(!$("#body"))return;
+  if(loaded)s.forEach(x=>{const o=students.find(y=>y.code===x.code);if(o&&o.status!==x.status){changed.add(x.code);toast(x.status==="done"?`✅ ${x.name}: тест завершён`:`▶️ ${x.name}: тест начат`)}});
+  students=s;loaded=true;updated=new Date().toLocaleTimeString("ru-RU");
+  live();options();if(tab==="tests")lists();
+}
+
+function teacher(){
+  app.className="wide";
+  app.innerHTML=`<div class="row"><h1 class="grow">Кабинет психолога</h1><button class="g" id="out">Выйти</button></div>
+  <p class="row"><button id="t1" class="${tab==="students"?"":"g"}">Ученики</button><button id="t2" class="${tab==="tests"?"":"g"}">Тесты</button></p><div id="body"></div>`;
+  $("#out").onclick=leave;$("#t1").onclick=()=>{tab="students";teacher()};$("#t2").onclick=()=>{tab="tests";teacher()};
+  if(tab==="students"){
+    $("#body").innerHTML=`<div class="cols"><form class="card side" id="f"><h2>Новый ученик</h2><label>Имя или шифр<input id="nm" required></label><label>Тест<select id="ts" required></select></label><button>Добавить</button><p class="mu">Код создаётся автоматически.</p></form>
+    <div class="card"><h2>Результаты</h2><div id="live"></div></div></div>`;
+    $("#f").onsubmit=async e=>{e.preventDefault();const t=tests.find(x=>x.id===$("#ts").value),name=$("#nm").value.trim();if(!t||!name)return;
+      check(await db.from("students").insert({code:genCode(),name,test:{title:t.title,questions:t.questions,scale:t.scale}}));$("#nm").value="";load()};
+    options();live();
+  }else{
+    $("#body").innerHTML=`<div class="card"><div class="row"><h2 class="grow">Готовые тесты</h2><button id="all">Добавить все</button></div><p class="mu">Простые авторские опросники для первичного наблюдения, не для диагностики.</p><div class="lib" id="lib"></div></div>
+    <div class="card"><h2>Мои тесты</h2><div id="mine"></div></div>
+    <form class="card" id="f"><h2>Создать свой тест</h2><label>Название<input id="tt" required></label><label>Вопросы (каждый с новой строки)<textarea id="tq" required></textarea></label><label>Ответы в формате «текст=балл»<textarea id="tsc">${SCALE.map(o=>o.l+"="+o.s).join("\n")}</textarea></label><button>Сохранить</button></form>`;
+    $("#all").onclick=()=>addTests(LIB);
+    $("#lib").onclick=e=>{const i=e.target.dataset.i;if(i!==undefined)addTests([LIB[i]])};
+    $("#mine").onclick=async e=>{const id=e.target.dataset.x;if(id&&confirm("Удалить тест?")){check(await db.from("tests").delete().eq("id",id));load()}};
+    $("#f").onsubmit=async e=>{e.preventDefault();const lines=v=>v.split("\n").map(x=>x.trim()).filter(Boolean);
+      const questions=lines($("#tq").value),scale=lines($("#tsc").value).map(x=>{const i=x.lastIndexOf("=");return{l:x.slice(0,i).trim(),s:i<0?NaN:Number(x.slice(i+1).trim()||NaN)}});
+      if(!questions.length||scale.length<2||scale.some(o=>!o.l||!(o.s>=0))||!scale.some(o=>o.s>0))return toast("Нужны вопросы и минимум два ответа вида «текст=балл», баллы от 0");
+      check(await db.from("tests").insert({title:$("#tt").value.trim(),questions,scale}));e.target.reset();load()};
+    lists();
+  }
+}
+async function addTests(list){
+  const add=list.filter(t=>!tests.some(x=>x.title===t.title));
+  if(!add.length)return toast("Уже добавлено");
+  tests=tests.concat(add); // защита от двойного нажатия
+  check(await db.from("tests").insert(add));load();
+}
+function options(){const s=$("#ts");if(!s)return;const v=s.value,h=tests.map(t=>`<option value="${esc(t.id)}">${esc(t.title)}</option>`).join("")||'<option value="">Сначала добавьте тест во вкладке «Тесты»</option>';if(s.innerHTML!==h){s.innerHTML=h;if(tests.some(t=>t.id===v))s.value=v}}
+function lists(){
+  if(!$("#lib"))return;
+  $("#lib").innerHTML=LIB.map((t,i)=>{const has=tests.some(x=>x.title===t.title);return`<div><b>${esc(t.title)}</b><p class="mu">${esc(t.description)} Вопросов: 6.</p><button data-i="${i}" ${has?"disabled":""}>${has?"Добавлен":"Добавить"}</button></div>`}).join("");
+  $("#mine").innerHTML=tests.map(t=>`<div class="q row"><span class="grow">${esc(t.title)} <span class="mu">· вопросов: ${t.questions.length}</span></span><button class="g" data-x="${esc(t.id)}">Удалить</button></div>`).join("")||'<p class="mu">Пока пусто</p>';
+}
+function live(){
+  const el=$("#live");if(!el)return;
+  const count=k=>students.filter(s=>s.status===k).length;
+  el.innerHTML=`<div class="stats"><div><b>${students.length}</b>Всего</div><div><b>${count("started")}</b>Проходят</div><div><b>${count("done")}</b>Завершили</div></div>
+  <p class="mu"><span class="dot ${online?"":"off"}"></span>Обновлено: ${esc(updated)}</p>`+(students.length?`<div class="tw"><table><tr><th>Ученик / код</th><th>Тест</th><th>Статус</th><th>Результат</th><th></th></tr>${students.map(s=>{const p=s.status==="done"&&s.max>0?Math.round(s.score/s.max*100):null;
+  return`<tr class="${changed.has(s.code)?"flash":""}"><td><b>${esc(s.name)}</b><br><code>${esc(s.code)}</code></td><td>${esc(s.test.title)}</td><td class="${esc(s.status)}">${{new:"не начал",started:"проходит",done:"завершил"}[s.status]}<div class="mu">${time(s.finished_at||s.started_at)}</div></td>
+  <td>${p===null?"—":`${Number(s.score)}/${Number(s.max)} (${p}%)<div class="bar"><i style="width:${p}%"></i></div><button class="g" data-o="${esc(s.code)}">Ответы</button>`}${open===s.code?`<div class="mu">${s.answers.map(a=>`${esc(a.q)}: <b>${esc(a.a)}</b>`).join("<br>")}</div>`:""}</td><td><button class="g" data-d="${esc(s.code)}">Удалить</button></td></tr>`}).join("")}</table></div>`:'<p class="mu">Пока нет учеников.</p>');
+  changed.clear();
+  el.onclick=async e=>{const {o,d}=e.target.dataset;if(o){open=open===o?null:o;live()}if(d&&confirm("Удалить ученика и результат?")){check(await db.from("students").delete().eq("code",d));load()}};
+}
+
+if(!window.supabase||!SUPABASE_URL.startsWith("https://"))app.innerHTML='<div class="card"><h2>Сайт ещё не настроен</h2><p>Укажите SUPABASE_URL и SUPABASE_KEY в файле index.html и проверьте интернет.</p></div>';
+else{db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);db.auth.getSession().then(({data})=>data.session?enter():login())}
+</script></body></html>
