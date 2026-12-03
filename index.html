@@ -48,7 +48,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const ABC="abcdefghjkmnpqrstuvwxyz23456789";
 const genCode=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>ABC[x%ABC.length]).join("");
 const time=t=>t?new Date(t).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
-let db,tests=[],students=[],tab="students",open=null,channel=null,timer=null,loaded=false,changed=new Set(),updated="",online=false;
+let admin=false,db,tests=[],students=[],tab="students",open=null,channel=null,timer=null,loaded=false,changed=new Set(),updated="",online=false;
 
 function toast(t){const d=document.createElement("div");d.textContent=t;$("#toasts").append(d);setTimeout(()=>d.remove(),5000)}
 function check(r){if(r.error){toast("Ошибка: "+r.error.message);throw r.error}return r.data}
@@ -57,7 +57,7 @@ function login(msg=""){
   app.className="";
   app.innerHTML=`<h1>Психологические тесты</h1>
   <form class="card" id="sf"><h2>Я ученик</h2><label>Код от психолога<input id="code" autocapitalize="off" autocomplete="off" required></label><button>Войти</button></form>
-  <form class="card" id="tf"><h2>Я психолог</h2><label>Email<input id="em" type="email" required></label><label>Пароль<input id="pw" type="password" required></label><button class="g">Войти</button></form>
+  <form class="card" id="tf"><h2>Психолог / администратор</h2><label>Email<input id="em" type="email" required></label><label>Пароль<input id="pw" type="password" required></label><button class="g">Войти</button></form>
   <p class="er">${esc(msg)}</p>`;
   $("#sf").onsubmit=e=>{e.preventDefault();student($("#code").value.trim().toLowerCase())};
   $("#tf").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("#em").value.trim(),password:$("#pw").value});error?login("Неверный email или пароль"):enter()};
@@ -67,7 +67,7 @@ async function student(code){
   const {data:u,error}=await db.rpc("student_open",{p_code:code});
   if(error)return login("Ошибка соединения: "+error.message);
   if(!u)return login("Код не найден");
-  if(u.status==="done"){app.innerHTML=`<div class="card"><h1>Спасибо, ${esc(u.name)}!</h1><p>Тест пройден. Результат увидит психолог.</p><button id="out">Выйти</button></div>`;$("#out").onclick=()=>login();return}
+  if(u.status==="done"){app.innerHTML=`<div class="card"><h1>Спасибо за прохождение теста!</h1><button id="out">Выйти</button></div>`;$("#out").onclick=()=>login();return}
   const t=u.test,n=t.questions.length;
   app.innerHTML=`<h1>Привет, ${esc(u.name)}!</h1><form class="card" id="f"><h2>${esc(t.title)}</h2><p class="mu">Отвечай честно: правильных и неправильных ответов нет.</p><div class="bar"><i id="pr" style="width:0"></i></div>
   ${t.questions.map((q,i)=>`<div class="q"><b>${i+1}. ${esc(q)}</b>${t.scale.map((o,j)=>`<label class="opt"><input type="radio" name="q${i}" value="${j}" required>${esc(o.l)}</label>`).join("")}</div>`).join("")}<p><button>Завершить</button></p></form>`;
@@ -81,7 +81,7 @@ async function student(code){
 async function enter(){
   const r=await db.rpc("is_teacher");
   if(r.error||!r.data){await db.auth.signOut();return login("Нет прав психолога")}
-  loaded=false;students=[];teacher();await load();
+  admin=!!(await db.rpc("is_admin")).data;tab="students";loaded=false;students=[];teacher();await load();
   channel=db.channel("students").on("postgres_changes",{event:"*",schema:"public",table:"students"},load)
     .subscribe(s=>{online=s==="SUBSCRIBED";if(online)load();else live()});
   timer=setInterval(load,30000); // подстраховка при обрыве связи
@@ -99,9 +99,11 @@ async function load(){
 
 function teacher(){
   app.className="wide";
-  app.innerHTML=`<div class="row"><h1 class="grow">Кабинет психолога</h1><button class="g" id="out">Выйти</button></div>
-  <p class="row"><button id="t1" class="${tab==="students"?"":"g"}">Ученики</button><button id="t2" class="${tab==="tests"?"":"g"}">Тесты</button></p><div id="body"></div>`;
+  app.innerHTML=`<div class="row"><h1 class="grow">${admin?"Кабинет администратора":"Кабинет психолога"}</h1><button class="g" id="out">Выйти</button></div>
+  <p class="row"><button id="t1" class="${tab==="students"?"":"g"}">Ученики</button><button id="t2" class="${tab==="tests"?"":"g"}">Тесты</button>${admin?`<button id="t3" class="${tab==="staff"?"":"g"}">Психологи</button>`:""}</p><div id="body"></div>`;
   $("#out").onclick=leave;$("#t1").onclick=()=>{tab="students";teacher()};$("#t2").onclick=()=>{tab="tests";teacher()};
+  if(admin)$("#t3").onclick=()=>{tab="staff";teacher()};
+  if(tab==="staff")return staff();
   if(tab==="students"){
     $("#body").innerHTML=`<div class="cols"><form class="card side" id="f"><h2>Новый ученик</h2><label>Имя или шифр<input id="nm" required></label><label>Тест<select id="ts" required></select></label><button>Добавить</button><p class="mu">Код создаётся автоматически.</p></form>
     <div class="card"><h2>Результаты</h2><div id="live"></div></div></div>`;
@@ -129,6 +131,31 @@ async function addTests(list){
   check(await db.from("tests").insert(add));load();
 }
 function options(){const s=$("#ts");if(!s)return;const v=s.value,h=tests.map(t=>`<option value="${esc(t.id)}">${esc(t.title)}</option>`).join("")||'<option value="">Сначала добавьте тест во вкладке «Тесты»</option>';if(s.innerHTML!==h){s.innerHTML=h;if(tests.some(t=>t.id===v))s.value=v}}
+// Рекомендации: [когда результат в норме, средний, требует внимания]
+const ADVICE={
+"Школьная тревожность":["Поддерживать спокойную обстановку, повторить опрос при изменениях.","Побеседовать с учеником, выяснить, какие ситуации вызывают волнение; обсудить с учителем щадящие формы ответа.","Провести индивидуальную беседу, углублённую диагностику стандартной методикой, поговорить с родителями и учителями."],
+"Стресс и переутомление":["Сохранять режим сна и отдыха.","Обсудить режим дня и нагрузку, показать простые приёмы отдыха и планирования.","Индивидуальная беседа, вместе с родителями и учителями пересмотреть нагрузку; при жалобах на здоровье направить к врачу."],
+"Неуверенность в себе":["Поддерживать инициативу и отмечать успехи.","Давать посильные задания с заметным результатом, хвалить за конкретные действия.","Индивидуальные занятия по самооценке, беседа с родителями и учителями, избегать публичных сравнений."],
+"Учебная мотивация":["Поддерживать интерес, предлагать задачи повышенной сложности и проекты.","Выяснить, какие предметы интересны, связать учёбу с целями ученика.","Беседа о причинах низкого интереса, проверить трудности в учёбе и отношениях, составить план с учителями и родителями."],
+"Отношения в классе":["Поддерживать участие в общих делах.","Понаблюдать за общением, чаще включать в работу в малых группах.","Индивидуальная беседа, исключить травлю, обсудить с классным руководителем меры включения в коллектив."]};
+const POSITIVE=["Учебная мотивация","Отношения в классе"];
+function report(s,p){
+  const level=p<34?"низкий":p<67?"средний":"высокий",title=s.test.title,a=ADVICE[title];
+  let i=p<34?0:p<67?1:2;if(POSITIVE.includes(title))i=2-i;
+  const rec=a?a[i]:"Для своего теста автоматических рекомендаций нет: оцените ответы самостоятельно.";
+  const top=Math.max(...s.test.scale.map(o=>o.s));
+  return`<div class="q"><p><b>Уровень: ${level}</b> (${Number(s.score)} из ${Number(s.max)}, ${p}%)</p>
+  ${a?`<p><b>${["Выраженных трудностей по опросу не видно","Стоит обратить внимание","Требуется внимание психолога"][i]}</b></p>`:""}
+  <p><b>Рекомендация:</b> ${esc(rec)}</p><p class="mu">Это первичное наблюдение, а не диагноз. Границы уровней условные.</p>
+  <b>Ответы:</b><ol>${s.answers.map(x=>{const o=s.test.scale.find(o=>o.l===x.a);return`<li>${esc(x.q)}: <b>${esc(x.a)}</b>${o?` <span class="mu">(${o.s} из ${top})</span>`:""}</li>`}).join("")}</ol></div>`;
+}
+async function staff(){
+  $("#body").innerHTML=`<form class="card" id="f"><h2>Добавить психолога</h2><p class="mu">Сначала создайте пользователя в Supabase (Authentication, Users, Add user), затем впишите его email здесь.</p><label>Email психолога<input id="se" type="email" required></label><button>Добавить</button></form><div class="card"><h2>Сотрудники</h2><div id="st"></div></div>`;
+  const show=async()=>{const l=check(await db.rpc("staff_list"));if($("#st"))$("#st").innerHTML=l.map(x=>`<div class="q row"><span class="grow">${esc(x.email)} <span class="mu">· ${x.is_admin?"администратор":"психолог"}</span></span>${x.is_admin?"":`<button class="g" data-r="${esc(x.user_id)}">Убрать доступ</button>`}</div>`).join("")};
+  $("#f").onsubmit=async e=>{e.preventDefault();check(await db.rpc("staff_add",{p_email:$("#se").value}));e.target.reset();toast("Психолог добавлен");show()};
+  $("#st").onclick=async e=>{const id=e.target.dataset.r;if(id&&confirm("Убрать доступ?")){check(await db.rpc("staff_remove",{p_id:id}));show()}};
+  show();
+}
 function lists(){
   if(!$("#lib"))return;
   $("#lib").innerHTML=LIB.map((t,i)=>{const has=tests.some(x=>x.title===t.title);return`<div><b>${esc(t.title)}</b><p class="mu">${esc(t.description)} Вопросов: 6.</p><button data-i="${i}" ${has?"disabled":""}>${has?"Добавлен":"Добавить"}</button></div>`}).join("");
@@ -140,7 +167,7 @@ function live(){
   el.innerHTML=`<div class="stats"><div><b>${students.length}</b>Всего</div><div><b>${count("started")}</b>Проходят</div><div><b>${count("done")}</b>Завершили</div></div>
   <p class="mu"><span class="dot ${online?"":"off"}"></span>Обновлено: ${esc(updated)}</p>`+(students.length?`<div class="tw"><table><tr><th>Ученик / код</th><th>Тест</th><th>Статус</th><th>Результат</th><th></th></tr>${students.map(s=>{const p=s.status==="done"&&s.max>0?Math.round(s.score/s.max*100):null;
   return`<tr class="${changed.has(s.code)?"flash":""}"><td><b>${esc(s.name)}</b><br><code>${esc(s.code)}</code></td><td>${esc(s.test.title)}</td><td class="${esc(s.status)}">${{new:"не начал",started:"проходит",done:"завершил"}[s.status]}<div class="mu">${time(s.finished_at||s.started_at)}</div></td>
-  <td>${p===null?"—":`${Number(s.score)}/${Number(s.max)} (${p}%)<div class="bar"><i style="width:${p}%"></i></div><button class="g" data-o="${esc(s.code)}">Ответы</button>`}${open===s.code?`<div class="mu">${s.answers.map(a=>`${esc(a.q)}: <b>${esc(a.a)}</b>`).join("<br>")}</div>`:""}</td><td><button class="g" data-d="${esc(s.code)}">Удалить</button></td></tr>`}).join("")}</table></div>`:'<p class="mu">Пока нет учеников.</p>');
+  <td>${p===null?"—":`${Number(s.score)}/${Number(s.max)} (${p}%)<div class="bar"><i style="width:${p}%"></i></div><button class="g" data-o="${esc(s.code)}">Подробно</button>`}${open===s.code&&p!==null?report(s,p):""}</td><td><button class="g" data-d="${esc(s.code)}">Удалить</button></td></tr>`}).join("")}</table></div>`:'<p class="mu">Пока нет учеников.</p>');
   changed.clear();
   el.onclick=async e=>{const {o,d}=e.target.dataset;if(o){open=open===o?null:o;live()}if(d&&confirm("Удалить ученика и результат?")){check(await db.from("students").delete().eq("code",d));load()}};
 }
