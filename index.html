@@ -66,6 +66,12 @@ summary:after{content:"";width:9px;height:9px;border:solid var(--ac);border-widt
 details.sub{border:1px solid var(--bd);border-radius:14px;margin-top:10px}details.sub>summary{font-size:16px;padding:14px}details.sub>.inner{padding:0 10px 10px}
 .check{display:flex;align-items:center;gap:10px;margin-bottom:12px}.check input{width:22px;height:22px;margin:0;accent-color:var(--ac)}
 .zone{display:block;width:fit-content;margin:6px 0;padding:5px 12px;border-radius:12px;border:1.5px solid var(--bd);font-size:14px;font-weight:600}.zone.z0{border-color:#2f9e62;background:rgba(47,158,98,.14)}.zone.z1{border-color:#d69a12;background:rgba(214,154,18,.16)}.zone.z2{border-color:#d64545;background:rgba(214,69,69,.16)}
+*{-webkit-tap-highlight-color:transparent}
+button,summary,.opt,.modes{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
+.sheet{animation:win .42s cubic-bezier(.2,.9,.25,1.12)}@keyframes win{from{transform:translateY(80px) scale(.94);opacity:0}}
+.ov{backdrop-filter:blur(4px)}.sheet>*{animation:item .4s .08s backwards}.sheet>:nth-child(n+3){animation-delay:.14s}.sheet>:nth-child(n+5){animation-delay:.2s}@keyframes item{from{opacity:0;transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){.sheet,.sheet>*{animation:none}}
 </style></head><body><main id="app"><p class="mu">Загрузка…</p></main><div id="toasts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -180,7 +186,7 @@ function login(msg=""){
   app.innerHTML=`${modes()}<h1>Психологические тесты</h1>
   <form novalidate class="card" id="sf"><h2>Я ученик</h2><label>Код от психолога<input id="code" placeholder="например, 48215K" autocapitalize="off" autocomplete="off" required></label><button>Войти</button></form>
   <form novalidate class="card" id="tf"><h2>Психолог / администратор</h2><label>Email<input id="em" type="email" required></label><label>Пароль<input id="pw" type="password" required></label><button class="g">Войти</button></form>
-  <p class="er">${esc(msg)}</p><p class="mu">Версия 6</p>`;
+  <p class="er">${esc(msg)}</p><p class="mu">Версия 7</p>`;
   $("#sf").onsubmit=e=>{e.preventDefault();student(fixCode($("#code").value))};
   $("#tf").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("#em").value.trim(),password:$("#pw").value});error?login("Неверный email или пароль"):enter()};
 }
@@ -346,4 +352,6 @@ function live(){
 
 if(!window.supabase||!SUPABASE_URL.startsWith("https://"))app.innerHTML='<div class="card"><h2>Сайт ещё не настроен</h2><p>Укажите SUPABASE_URL и SUPABASE_KEY в файле index.html и проверьте интернет.</p></div>';
 else{db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);db.auth.getSession().then(({data})=>data.session?enter():login())}
+// плавное появление каждого нового экрана
+new MutationObserver(()=>{if(!matchMedia("(prefers-reduced-motion: reduce)").matches)app.animate([{opacity:0,transform:"translateX(24px)"},{opacity:1,transform:"none"}],{duration:320,easing:"cubic-bezier(.2,.8,.2,1)"})}).observe(app,{childList:true});
 </script></body></html>
