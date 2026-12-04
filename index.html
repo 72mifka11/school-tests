@@ -74,6 +74,8 @@ button:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
 @media(prefers-reduced-motion:reduce){.sheet,.sheet>*{animation:none}}
 .lvl{--c:var(--ac);border:2px solid var(--bd);border-radius:16px;padding:14px;margin:12px 0}.lvl .bar{margin:10px 0}.lvl .bar i{background:var(--c)}
 .lvl.z0{--c:#2f9e62;border-color:var(--c);background:rgba(47,158,98,.14)}.lvl.z1{--c:#d69a12;border-color:var(--c);background:rgba(214,154,18,.16)}.lvl.z2{--c:#d64545;border-color:var(--c);background:rgba(214,69,69,.16)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.chips button{padding:7px 14px;border-radius:99px;font-size:14px}
+button.redf{background:transparent;color:var(--tx);border:1.5px solid #d64545}button.redf.on{background:#d64545;color:#fff}
 </style></head><body><main id="app"><p class="mu">Загрузка…</p></main><div id="toasts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -178,7 +180,7 @@ document.addEventListener("invalid",e=>{e.preventDefault();const f=e.target,radi
 function clearHint(e){const f=e.target;if(!f.matches?.("input,textarea"))return;f.classList.remove("bad");const box=f.type==="radio"?f.closest(".q"):f;if(box.nextElementSibling?.classList.contains("hint"))box.nextElementSibling.remove()}
 document.addEventListener("submit",e=>{if(!e.target.checkValidity()){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener("input",clearHint);document.addEventListener("change",clearHint);
-function ru(m){return /talked|note/.test(m)?"Нужно обновить базу: выполните notes.sql":/rate limit|security purposes/i.test(m)?"Слишком много попыток, подождите немного":/password/i.test(m)?"Пароль не подходит, сделайте его сложнее":/email.*invalid|invalid.*email|validate email/i.test(m)?"Проверьте email":/fetch|network/i.test(m)?"Нет связи, проверьте интернет":/students_code_check/.test(m)?"Нужно обновить базу: выполните новый код в Supabase":m}
+function ru(m){return /class_name/.test(m)?"Нужно обновить базу: выполните код для классов в Supabase":/talked|note/.test(m)?"Нужно обновить базу: выполните notes.sql":/rate limit|security purposes/i.test(m)?"Слишком много попыток, подождите немного":/password/i.test(m)?"Пароль не подходит, сделайте его сложнее":/email.*invalid|invalid.*email|validate email/i.test(m)?"Проверьте email":/fetch|network/i.test(m)?"Нет связи, проверьте интернет":/students_code_check/.test(m)?"Нужно обновить базу: выполните новый код в Supabase":m}
 
 function toast(t){const d=document.createElement("div");d.textContent=t;$("#toasts").append(d);setTimeout(()=>d.remove(),5000)}
 function check(r){if(r.error){toast("Ошибка: "+ru(r.error.message));throw r.error}return r.data}
@@ -188,7 +190,7 @@ function login(msg=""){
   app.innerHTML=`${modes()}<h1>Психологические тесты</h1>
   <form novalidate class="card" id="sf"><h2>Я ученик</h2><label>Код от психолога<input id="code" placeholder="например, 48215K" autocapitalize="off" autocomplete="off" required></label><button>Войти</button></form>
   <form novalidate class="card" id="tf"><h2>Психолог / администратор</h2><label>Email<input id="em" type="email" required></label><label>Пароль<input id="pw" type="password" required></label><button class="g">Войти</button></form>
-  <p class="er">${esc(msg)}</p><p class="mu">Бета 9</p>`;
+  <p class="er">${esc(msg)}</p><p class="mu">Бета 10</p>`;
   $("#sf").onsubmit=e=>{e.preventDefault();student(fixCode($("#code").value))};
   $("#tf").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("#em").value.trim(),password:$("#pw").value});error?login("Неверный email или пароль"):enter()};
 }
@@ -224,7 +226,7 @@ async function enter(){
     .subscribe(s=>{online=s==="SUBSCRIBED";if(online)load();else live()});
   timer=setInterval(load,30000); // подстраховка при обрыве связи
 }
-async function leave(){clearInterval(timer);if(channel)await db.removeChannel(channel);channel=null;await db.auth.signOut();students=[];tests=[];search="";login()}
+async function leave(){clearInterval(timer);if(channel)await db.removeChannel(channel);channel=null;await db.auth.signOut();students=[];tests=[];search="";klass="";onlyRed=false;login()}
 
 async function load(){
   const [a,b]=await Promise.all([db.from("students").select("*").order("created_at",{ascending:false}),db.from("tests").select("*").order("created_at")]);
@@ -243,11 +245,12 @@ function teacher(){
   if(admin)$("#t3").onclick=()=>{tab="staff";teacher()};
   if(tab==="staff")return staff();
   if(tab==="students"){
-    $("#body").innerHTML=`<div class="cols"><form novalidate class="card side" id="f"><h2>Новый ученик</h2><label>Имя или шифр<input id="nm" required></label><label>Тест</label><button type="button" class="field" id="ts"></button><button>Добавить</button><p class="mu">Код создаётся автоматически.</p></form>
-    <div class="card"><h2>Результаты</h2><label>Поиск ученика<input id="find" type="search" placeholder="Имя, фамилия или код" autocomplete="off" value="${esc(search)}"></label><p><button type="button" class="g" id="exp">Экспорт всех в Excel</button></p><div id="live"></div></div></div>`;
-    $("#find").oninput=e=>{search=e.target.value;live()};$("#exp").onclick=()=>exportList(students,"vse-ucheniki");
+    $("#body").innerHTML=`<div class="cols"><form novalidate class="card side" id="f"><h2>Новый ученик</h2><label>Имя или шифр<input id="nm" required></label><label>Класс<input id="kl" placeholder="например, 7А" maxlength="12" autocomplete="off"></label><label>Тест</label><button type="button" class="field" id="ts"></button><button>Добавить</button><p class="mu">Код создаётся автоматически.</p><button type="button" class="g" id="bulk">Коды на весь класс</button></form>
+    <div class="card"><h2>Результаты</h2><label>Поиск ученика<input id="find" type="search" placeholder="Имя, фамилия или код" autocomplete="off" value="${esc(search)}"></label><p><button type="button" class="g" id="exp">Экспорт всех в Excel</button></p><div id="filters"></div><div id="live"></div></div></div>`;
+    $("#bulk").onclick=bulk;$("#filters").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.k!==undefined)klass=b.dataset.k;if(b.id==="red")onlyRed=!onlyRed;live()};
+    $("#find").oninput=e=>{search=e.target.value;live()};$("#exp").onclick=()=>exportList(found(),filtered()?"spisok":"vse-ucheniki");
     $("#f").onsubmit=async e=>{e.preventDefault();const t=tests.find(x=>x.id===chosen),name=$("#nm").value.trim();if(!t)return picker();if(!name)return;
-      check(await db.from("students").insert({code:genCode(),name,test:{title:t.title,questions:t.questions,scale:t.scale}}));$("#nm").value="";load()};
+      check(await db.from("students").insert({code:genCode(),class_name:normClass($("#kl").value),name,test:{title:t.title,questions:t.questions,scale:t.scale}}));$("#nm").value="";load()};
     $("#ts").onclick=picker;options();live();
   }else{
     $("#body").innerHTML=`<details class="card"><summary>Готовые тесты</summary><div class="inner"><button id="all">Добавить и обновить все</button><p class="mu">Простые авторские опросники для первичного наблюдения, не для диагностики.</p><div id="lib"></div></div></details>
@@ -319,16 +322,50 @@ function summary(s){
 function exportList(list,name){
   if(!list.length)return toast("Нечего выгружать");
   const cell=v=>{let t=String(v??"");if(/^[=+\-@\t\r]/.test(t))t="'"+t;return'"'+t.replace(/"/g,'""')+'"'};
-  const rows=[["Ученик","Код","Тест","Статус","Дата завершения","Баллы","Максимум","Процент","Уровень","Вывод","Рекомендация","Беседа проведена","Заметка психолога"]];
+  const rows=[["Класс","Ученик","Код","Тест","Статус","Дата завершения","Баллы","Максимум","Процент","Уровень","Вывод","Рекомендация","Беседа проведена","Заметка психолога"]];
   list.forEach(s=>{const done=s.status==="done"&&s.max>0,r=done?summary(s):null;
-    rows.push([s.name,s.code.toUpperCase(),s.test.title,{new:"не начал",started:"проходит",done:"завершил"}[s.status],s.finished_at?new Date(s.finished_at).toLocaleString("ru-RU"):"",done?s.score:"",done?s.max:"",done?r.p+"%":"",r?.level,r?.head,r?.rec,s.talked?"да":"нет",s.note])});
+    rows.push([s.class_name,s.name,s.code.toUpperCase(),s.test.title,{new:"не начал",started:"проходит",done:"завершил"}[s.status],s.finished_at?new Date(s.finished_at).toLocaleString("ru-RU"):"",done?s.score:"",done?s.max:"",done?r.p+"%":"",r?.level,r?.head,r?.rec,s.talked?"да":"нет",s.note])});
   const url=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(cell).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.download=name+".csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   toast("Файл сохранён в загрузки");
 }
 let search="";
 const norm=v=>String(v??"").toLowerCase().replace(/ё/g,"е").trim();
-const found=()=>{const words=norm(search).split(/\s+/).filter(Boolean);return students.filter(s=>words.every(w=>norm(s.name+" "+s.code).includes(w)))};
+let klass="",onlyRed=false;
+const normClass=v=>String(v??"").replace(/\s+/g,"").toUpperCase().slice(0,12);
+const isRed=s=>{if(s.status!=="done"||!(s.max>0)||s.talked)return false;const r=summary(s);return r.known&&r.i===2};
+const filtered=()=>!!(search.trim()||klass||onlyRed);
+const found=()=>{const words=norm(search).split(/\s+/).filter(Boolean);return students.filter(s=>(!klass||s.class_name===klass)&&(!onlyRed||isRed(s))&&words.every(w=>norm(s.name+" "+s.code+" "+(s.class_name||"")).includes(w)))};
+function filters(){
+  const el=$("#filters");if(!el)return;
+  const list=[...new Set(students.map(s=>s.class_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ru",{numeric:true}));
+  if(klass&&!list.includes(klass))klass="";
+  const html=(list.length?`<div class="chips">${["",...list].map(k=>`<button type="button" class="${klass===k?"":"g"}" data-k="${esc(k)}">${k?esc(k):"Все классы"}</button>`).join("")}</div>`:"")+`<p><button type="button" id="red" class="redf ${onlyRed?"on":""}">Красные без беседы: ${students.filter(isRed).length}</button></p>`;
+  if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}
+  $("#exp").textContent=filtered()?`Экспорт показанных в Excel (${found().length})`:"Экспорт всех в Excel";
+}
+function bulk(){
+  if(!tests.some(t=>t.id===chosen)){toast("Сначала выберите тест");return picker()}
+  const t=tests.find(x=>x.id===chosen);
+  const o=modal(`<h2>Коды на весь класс</h2><p class="mu">Тест: ${esc(t.title)}</p><form novalidate id="bf"><label>Класс<input id="bk" placeholder="например, 7А" maxlength="12" value="${esc(normClass($("#kl").value))}" required></label><label>Имена или шифры, каждый с новой строки<textarea id="bn" placeholder="Иванов Иван&#10;Петрова Анна"></textarea></label><label>Или только количество учеников<input id="bc" type="number" min="1" max="40" inputmode="numeric"></label><p class="row"><button>Создать коды</button><button type="button" class="g" data-close>Отмена</button></p></form>`);
+  let busy=false;
+  o.querySelector("#bf").onsubmit=async e=>{e.preventDefault();if(busy)return;
+    const k=normClass(o.querySelector("#bk").value),count=Number(o.querySelector("#bc").value);
+    let names=o.querySelector("#bn").value.split("\n").map(x=>x.trim()).filter(Boolean);
+    if(!names.length&&Number.isInteger(count)&&count>0&&count<=40)names=Array.from({length:count},(_,i)=>`${k}-${i+1}`);
+    if(!k)return toast("Укажите класс");
+    if(!names.length||names.length>40)return toast("Впишите от 1 до 40 имён или количество");
+    busy=true;
+    try{let r,rows;
+      for(let n=0;n<3;n++){const used=new Set(students.map(s=>s.code));
+        rows=names.map(name=>{let code;do code=genCode();while(used.has(code));used.add(code);return{code,name,class_name:k,test:{title:t.title,questions:t.questions,scale:t.scale}}});
+        r=await db.from("students").insert(rows);if(!r.error||r.error.code!=="23505")break}
+      check(r);o.close();await load();
+      const done=rows.map(x=>({...x,status:"new"}));
+      const w=modal(`<h2>Коды для ${esc(k)}</h2>${done.map(x=>`<div class="ans">${esc(x.name)}<br><code>${esc(x.code)}</code></div>`).join("")}<p class="row"><button type="button" id="cx">Экспорт в Excel</button><button class="g" data-close>Закрыть</button></p>`);
+      w.querySelector("#cx").onclick=()=>exportList(done,"kody-klassa");
+    }finally{busy=false}};
+}
 function report(s){
   const{p,level,head,rec,i,known}=summary(s),title=s.test.title;
   // цвет показывает, насколько нужно внимание, а не просто высоту балла
@@ -364,11 +401,12 @@ function lists(){
   $("#mine").innerHTML=tests.map(t=>`<div class="q row"><span class="grow">${esc(t.title)} <span class="mu">· вопросов: ${t.questions.length}</span></span><button class="g" data-x="${esc(t.id)}">Удалить</button></div>`).join("")||'<p class="mu">Пока пусто</p>';
 }
 function live(){
+  filters();
   const el=$("#live");if(!el)return;
   const count=k=>students.filter(s=>s.status===k).length;
   el.innerHTML=`<div class="stats"><div><b>${students.length}</b>Всего</div><div><b>${count("started")}</b>Проходят</div><div><b>${count("done")}</b>Завершили</div></div>
   <p class="mu"><span class="dot ${online?"":"off"}"></span>Обновлено: ${esc(updated)}</p>`+(found().length?`<div class="tw"><table><tr><th>Ученик / код</th><th>Тест</th><th>Статус</th><th>Результат</th><th></th></tr>${found().map(s=>{const p=s.status==="done"&&s.max>0?Math.round(s.score/s.max*100):null;
-  return`<tr class="${changed.has(s.code)?"flash":""}"><td><b>${esc(s.name)}</b><br><code>${esc(s.code)}</code></td><td>${esc(s.test.title)}</td><td class="${esc(s.status)}">${{new:"не начал",started:"проходит",done:"завершил"}[s.status]}<div class="mu">${time(s.finished_at||s.started_at)}</div></td>
+  return`<tr class="${changed.has(s.code)?"flash":""}"><td><b>${esc(s.name)}</b>${s.class_name?` <span class="mu">· ${esc(s.class_name)}</span>`:""}<br><code>${esc(s.code)}</code></td><td>${esc(s.test.title)}</td><td class="${esc(s.status)}">${{new:"не начал",started:"проходит",done:"завершил"}[s.status]}<div class="mu">${time(s.finished_at||s.started_at)}</div></td>
   <td>${p===null?"—":`${Number(s.score)}/${Number(s.max)} (${p}%)<div class="bar"><i style="width:${p}%"></i></div><button class="g" data-o="${esc(s.code)}">Подробно</button>`}${zone(s)}${s.talked?'<div class="done">✓ Беседа проведена</div>':""}${s.note?`<div class="mu" style="white-space:pre-wrap;overflow-wrap:anywhere">Заметка: ${esc(s.note)}</div>`:""}</td><td><button class="g del" data-d="${esc(s.code)}">Удалить ученика</button></td></tr>`}).join("")}</table></div>`:`<p class="mu">${students.length?"Никого не найдено.":"Пока нет учеников."}</p>`);
   changed.clear();
   el.onclick=async e=>{const {o,d}=e.target.dataset;if(o)report(students.find(s=>s.code===o));if(d&&await ask("Удалить ученика и результат?")){check(await db.from("students").delete().eq("code",d));load()}};
