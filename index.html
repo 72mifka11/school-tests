@@ -72,6 +72,8 @@ button:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
 .sheet{animation:win .42s cubic-bezier(.2,.9,.25,1.12)}@keyframes win{from{transform:translateY(80px) scale(.94);opacity:0}}
 .ov{backdrop-filter:blur(4px)}.sheet>*{animation:item .4s .08s backwards}.sheet>:nth-child(n+3){animation-delay:.14s}.sheet>:nth-child(n+5){animation-delay:.2s}@keyframes item{from{opacity:0;transform:translateY(12px)}}
 @media(prefers-reduced-motion:reduce){.sheet,.sheet>*{animation:none}}
+.lvl{--c:var(--ac);border:2px solid var(--bd);border-radius:16px;padding:14px;margin:12px 0}.lvl .bar{margin:10px 0}.lvl .bar i{background:var(--c)}
+.lvl.z0{--c:#2f9e62;border-color:var(--c);background:rgba(47,158,98,.14)}.lvl.z1{--c:#d69a12;border-color:var(--c);background:rgba(214,154,18,.16)}.lvl.z2{--c:#d64545;border-color:var(--c);background:rgba(214,69,69,.16)}
 </style></head><body><main id="app"><p class="mu">Загрузка…</p></main><div id="toasts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -186,7 +188,7 @@ function login(msg=""){
   app.innerHTML=`${modes()}<h1>Психологические тесты</h1>
   <form novalidate class="card" id="sf"><h2>Я ученик</h2><label>Код от психолога<input id="code" placeholder="например, 48215K" autocapitalize="off" autocomplete="off" required></label><button>Войти</button></form>
   <form novalidate class="card" id="tf"><h2>Психолог / администратор</h2><label>Email<input id="em" type="email" required></label><label>Пароль<input id="pw" type="password" required></label><button class="g">Войти</button></form>
-  <p class="er">${esc(msg)}</p><p class="mu">Бета 8</p>`;
+  <p class="er">${esc(msg)}</p><p class="mu">Бета 9</p>`;
   $("#sf").onsubmit=e=>{e.preventDefault();student(fixCode($("#code").value))};
   $("#tf").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("#em").value.trim(),password:$("#pw").value});error?login("Неверный email или пароль"):enter()};
 }
@@ -311,7 +313,7 @@ function summary(s){
   let head="Оцените по смыслу теста",rec="Это ваш тест: сайт не знает, хорошо или плохо, когда балл высокий. Просмотрите ответы и обсудите заметные пункты с учеником.";
   if(known){head=["Всё выглядит спокойно","Стоит присмотреться","Нужно ваше внимание"][i];
     rec=a?a[i]:["Поддерживать то, что получается, и при изменениях повторить опрос.","В спокойной беседе уточнить, что вызывает трудности.","Провести индивидуальную беседу, при необходимости углублённую диагностику, обсудить поддержку со взрослыми."][i]}
-  return{p,level,head,rec};
+  return{p,level,head,rec,i,known};
 }
 // файл для Excel собирается на устройстве и не занимает место в базе
 function exportList(list,name){
@@ -328,9 +330,11 @@ let search="";
 const norm=v=>String(v??"").toLowerCase().replace(/ё/g,"е").trim();
 const found=()=>{const words=norm(search).split(/\s+/).filter(Boolean);return students.filter(s=>words.every(w=>norm(s.name+" "+s.code).includes(w)))};
 function report(s){
-  const{p,level,head,rec}=summary(s),title=s.test.title;
+  const{p,level,head,rec,i,known}=summary(s),title=s.test.title;
+  // цвет показывает, насколько нужно внимание, а не просто высоту балла
+  const tone=known?"z"+i:"",hint=known?["Всё спокойно: срочных действий не нужно","Умеренно: стоит немного поработать","Важно: нужно обязательно поговорить"][i]:"Свой тест: оцените по ответам";
   const win=modal(`<h2>${esc(s.name)}</h2><p class="mu">${esc(title)} · ${time(s.finished_at)}</p>
-  <div class="big">${p}%</div><p>${Number(s.score)} из ${Number(s.max)} баллов, уровень ${level}</p><div class="bar"><i style="width:${p}%"></i></div>
+  <div class="lvl ${tone}"><div class="big">${p}%</div><div>${Number(s.score)} из ${Number(s.max)} баллов, уровень ${level}</div><div class="bar"><i style="width:${p}%"></i></div><b>${hint}</b></div>
   <p>${zone(s)}</p>
   <div class="box"><b>${head}</b><br>${esc(rec)}</div><p class="mu">Это первичное наблюдение, а не диагноз. Границы уровней условные.</p>
   <div class="box"><label class="check"><input type="checkbox" id="talked" ${s.talked?"checked":""}> Беседа проведена</label><label>Заметка психолога<textarea id="note" maxlength="2000">${esc(s.note||"")}</textarea></label><button type="button" id="savenote">Сохранить отметку</button></div>
