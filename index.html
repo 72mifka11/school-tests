@@ -49,6 +49,20 @@ code{text-transform:uppercase;font-size:18px;font-weight:700;letter-spacing:2px}
 body{transition:background .3s,color .3s}
 .mode{font-size:13px;padding:6px 12px;border-radius:99px}
 .top{display:flex;justify-content:flex-end;margin-bottom:6px}
+:root[data-theme="light"][data-accent="sakura"]{--ac:#b83b6b;--bg:#fdf5f8;--bd:#f2dde5}
+:root[data-theme="dark"][data-accent="sakura"]{--ac:#f29ab9;--bg:#171114;--bd:#382830}
+:root[data-theme="light"][data-accent="mint"]{--ac:#237a62;--bg:#f3f9f6;--bd:#d9ebe3}
+:root[data-theme="dark"][data-accent="mint"]{--ac:#6fd0b1;--bg:#0f1513;--bd:#26352f}
+:root[data-theme="light"][data-accent="lavender"]{--ac:#6b4fc0;--bg:#f7f5fd;--bd:#e4def4}
+:root[data-theme="dark"][data-accent="lavender"]{--ac:#b6a2f5;--bg:#13111a;--bd:#302b40}
+:root[data-theme="light"][data-accent="peach"]{--ac:#b0522a;--bg:#fdf7f3;--bd:#f1e0d5}
+:root[data-theme="dark"][data-accent="peach"]{--ac:#f2a883;--bg:#17120f;--bd:#392c25}
+.top{gap:8px}.sw{display:inline-block;width:18px;height:18px;border-radius:50%;margin-right:10px;vertical-align:-3px}.pick .sw+b{display:inline}
+button.del{color:var(--er);border-color:var(--er);width:100%;min-width:170px;white-space:nowrap}
+details.card{padding:0}summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px 16px;font-size:18px;font-weight:700;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+summary:after{content:"";width:9px;height:9px;border:solid var(--ac);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);transition:transform .25s;margin-right:6px;flex:none}details[open]>summary:after{transform:rotate(225deg)}
+.inner{padding:0 16px 16px;animation:in .3s}
+.quiz{display:flex;flex-direction:column;min-height:calc(100vh - 32px);min-height:calc(100dvh - 32px)}.quiz .q{flex:1;display:flex;flex-direction:column;justify-content:center;border:0}.quiz h2{font-size:25px;line-height:1.35;margin-bottom:20px}.quiz .opt{padding:17px 14px;font-size:18px;margin:6px 0;border-radius:14px}.quiz .foot{display:flex;gap:10px}.quiz .foot button{flex:1;padding:15px}.quiz .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 </style></head><body><main id="app"><p class="mu">Загрузка…</p></main><div id="toasts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -110,9 +124,16 @@ try{mode=localStorage.getItem("theme")}catch(e){}
 if(mode!=="light"&&mode!=="dark")mode=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
 document.documentElement.dataset.theme=mode;
 const modeName=()=>mode==="dark"?"Светлая тема":"Тёмная тема";
-const modes=()=>`<div class="top"><button type="button" class="g mode">${modeName()}</button></div>`;
-document.addEventListener("click",e=>{if(!e.target.closest(".mode"))return;mode=mode==="dark"?"light":"dark";document.documentElement.dataset.theme=mode;try{localStorage.setItem("theme",mode)}catch(x){}
-  document.querySelectorAll(".mode").forEach(b=>b.textContent=modeName())});
+const themeButtons=()=>`<button type="button" class="g mode accent">Цвет</button><button type="button" class="g mode light">${modeName()}</button>`;
+const modes=()=>`<div class="top">${themeButtons()}</div>`;
+const ACCENTS=[["","Классика","#4361d8"],["sakura","Сакура","#d96a94"],["mint","Мята","#3fa586"],["lavender","Лаванда","#8b70dc"],["peach","Персик","#dd7e50"]];
+let accent="";try{accent=localStorage.getItem("accent")||""}catch(e){}
+document.documentElement.dataset.accent=accent;
+document.addEventListener("click",e=>{if(!e.target.closest(".accent"))return;
+  const o=modal(`<h2>Цвет оформления</h2>${ACCENTS.map(([id,n,c])=>`<button type="button" class="pick ${accent===id?"on":""}" data-ac="${id}"><span class="sw" style="background:${c}"></span><b>${n}</b></button>`).join("")}<button type="button" class="g" data-close>Закрыть</button>`);
+  o.addEventListener("click",x=>{const b=x.target.closest("[data-ac]");if(!b)return;accent=b.dataset.ac;document.documentElement.dataset.accent=accent;try{localStorage.setItem("accent",accent)}catch(z){}o.close()})});
+document.addEventListener("click",e=>{if(!e.target.closest(".light"))return;mode=mode==="dark"?"light":"dark";document.documentElement.dataset.theme=mode;try{localStorage.setItem("theme",mode)}catch(x){}
+  document.querySelectorAll(".light").forEach(b=>b.textContent=modeName())});
 // свои подсказки об ошибках вместо системных
 let firstBad=true;
 document.addEventListener("invalid",e=>{e.preventDefault();const f=e.target,radio=f.type==="radio",box=radio?f.closest(".q"):f;
@@ -133,7 +154,7 @@ function login(msg=""){
   app.innerHTML=`${modes()}<h1>Психологические тесты</h1>
   <form novalidate class="card" id="sf"><h2>Я ученик</h2><label>Код от психолога<input id="code" placeholder="например, 48215K" autocapitalize="off" autocomplete="off" required></label><button>Войти</button></form>
   <form novalidate class="card" id="tf"><h2>Психолог / администратор</h2><label>Email<input id="em" type="email" required></label><label>Пароль<input id="pw" type="password" required></label><button class="g">Войти</button></form>
-  <p class="er">${esc(msg)}</p><p class="mu">Версия 3</p>`;
+  <p class="er">${esc(msg)}</p><p class="mu">Версия 4</p>`;
   $("#sf").onsubmit=e=>{e.preventDefault();student(fixCode($("#code").value))};
   $("#tf").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("#em").value.trim(),password:$("#pw").value});error?login("Неверный email или пароль"):enter()};
 }
@@ -145,9 +166,10 @@ async function student(code){
   if(u.status==="done"){app.innerHTML=`${modes()}<div class="card center"><div class="emo">🌿</div><h1>Готово, спасибо!</h1><button id="out">Выйти</button></div>`;$("#out").onclick=()=>login();return}
   const t=u.test,n=t.questions.length,ans=Array(n).fill(null);let k=0,sending=false;
   const show=()=>{
-    app.innerHTML=`${modes()}<h1>Привет, ${esc(u.name)}!</h1><div class="card"><p class="mu">${esc(t.title)} · вопрос ${k+1} из ${n}</p><div class="bar"><i style="width:${ans.filter(x=>x!==null).length/n*100}%"></i></div>
+    app.innerHTML=`<div class="card quiz"><div class="head"><span class="mu">Вопрос ${k+1} из ${n}</span><span class="top">${themeButtons()}</span></div><div class="bar"><i style="width:${ans.filter(x=>x!==null).length/n*100}%"></i></div>
     <div class="q"><h2>${esc(t.questions[k])}</h2>${t.scale.map((o,j)=>`<label class="opt"><input type="radio" name="a" value="${j}" ${ans[k]===j?"checked":""}>${esc(o.l)}</label>`).join("")}</div>
-    <p class="er" id="need" hidden>Выбери один из ответов</p><p class="row"><button type="button" class="g" id="back" ${k?"":"disabled"}>Назад</button><span class="grow"></span><button type="button" id="next">${k<n-1?"Далее":"Завершить"}</button></p></div>`;
+    <p class="er" id="need" hidden>Выбери один из ответов</p><div class="foot"><button type="button" class="g" id="back" ${k?"":"disabled"}>Назад</button><button type="button" id="next">${k<n-1?"Далее":"Завершить"}</button></div></div>`;
+    scrollTo(0,0);
     app.querySelectorAll('input[name="a"]').forEach(r=>r.onchange=()=>{ans[k]=+r.value;$("#need").hidden=true});
     $("#back").onclick=()=>{k--;show()};
     $("#next").onclick=async()=>{
@@ -193,9 +215,9 @@ function teacher(){
       check(await db.from("students").insert({code:genCode(),name,test:{title:t.title,questions:t.questions,scale:t.scale}}));$("#nm").value="";load()};
     $("#ts").onclick=picker;options();live();
   }else{
-    $("#body").innerHTML=`<div class="card"><div class="row"><h2 class="grow">Готовые тесты</h2><button id="all">Добавить и обновить все</button></div><p class="mu">Простые авторские опросники для первичного наблюдения, не для диагностики.</p><div class="lib" id="lib"></div></div>
-    <div class="card"><h2>Мои тесты</h2><div id="mine"></div></div>
-    <form novalidate class="card" id="f"><h2>Создать свой тест</h2><label>Название<input id="tt" required></label><label>Вопросы (каждый с новой строки)<textarea id="tq" required></textarea></label><label>Ответы в формате «текст=балл»<textarea id="tsc">${SCALE.map(o=>o.l+"="+o.s).join("\n")}</textarea></label><button>Сохранить</button></form>`;
+    $("#body").innerHTML=`<details class="card"><summary>Готовые тесты</summary><div class="inner"><button id="all">Добавить и обновить все</button><p class="mu">Простые авторские опросники для первичного наблюдения, не для диагностики.</p><div class="lib" id="lib"></div></div></details>
+    <details class="card"><summary><span>Мои тесты <span class="mu" id="cnt"></span></span></summary><div class="inner" id="mine"></div></details>
+    <details class="card"><summary>Создать свой тест</summary><form novalidate class="inner" id="f"><label>Название<input id="tt" required></label><label>Вопросы (каждый с новой строки)<textarea id="tq" required></textarea></label><label>Ответы в формате «текст=балл»<textarea id="tsc">${SCALE.map(o=>o.l+"="+o.s).join("\n")}</textarea></label><button>Сохранить</button></form></details>`;
     $("#all").onclick=()=>addTests(LIB);
     $("#lib").onclick=e=>{const i=e.target.dataset.i;if(i!==undefined)addTests([LIB[i]])};
     $("#mine").onclick=async e=>{const id=e.target.dataset.x;if(id&&await ask("Удалить этот тест?")){check(await db.from("tests").delete().eq("id",id));load()}};
@@ -270,6 +292,7 @@ async function staff(){
 function lists(){
   if(!$("#lib"))return;
   $("#lib").innerHTML=LIB.map((t,i)=>{const has=tests.some(x=>x.title===t.title);return`<div><b>${esc(t.title)}</b><p class="mu">${esc(t.description)} Вопросов: ${t.questions.length}.</p><p class="mu">Ответы: ${t.scale.map(o=>esc(o.l)).join(" · ")}</p><button data-i="${i}" ${has&&!stale(t)?"disabled":""}>${has?stale(t)?"Обновить":"Добавлен":"Добавить"}</button></div>`}).join("");
+  $("#cnt").textContent=tests.length?`(${tests.length})`:"";
   $("#mine").innerHTML=tests.map(t=>`<div class="q row"><span class="grow">${esc(t.title)} <span class="mu">· вопросов: ${t.questions.length}</span></span><button class="g" data-x="${esc(t.id)}">Удалить</button></div>`).join("")||'<p class="mu">Пока пусто</p>';
 }
 function live(){
@@ -278,7 +301,7 @@ function live(){
   el.innerHTML=`<div class="stats"><div><b>${students.length}</b>Всего</div><div><b>${count("started")}</b>Проходят</div><div><b>${count("done")}</b>Завершили</div></div>
   <p class="mu"><span class="dot ${online?"":"off"}"></span>Обновлено: ${esc(updated)}</p>`+(students.length?`<div class="tw"><table><tr><th>Ученик / код</th><th>Тест</th><th>Статус</th><th>Результат</th><th></th></tr>${students.map(s=>{const p=s.status==="done"&&s.max>0?Math.round(s.score/s.max*100):null;
   return`<tr class="${changed.has(s.code)?"flash":""}"><td><b>${esc(s.name)}</b><br><code>${esc(s.code)}</code></td><td>${esc(s.test.title)}</td><td class="${esc(s.status)}">${{new:"не начал",started:"проходит",done:"завершил"}[s.status]}<div class="mu">${time(s.finished_at||s.started_at)}</div></td>
-  <td>${p===null?"—":`${Number(s.score)}/${Number(s.max)} (${p}%)<div class="bar"><i style="width:${p}%"></i></div><button class="g" data-o="${esc(s.code)}">Подробно</button>`}</td><td><button class="g" data-d="${esc(s.code)}">Удалить</button></td></tr>`}).join("")}</table></div>`:'<p class="mu">Пока нет учеников.</p>');
+  <td>${p===null?"—":`${Number(s.score)}/${Number(s.max)} (${p}%)<div class="bar"><i style="width:${p}%"></i></div><button class="g" data-o="${esc(s.code)}">Подробно</button>`}</td><td><button class="g del" data-d="${esc(s.code)}">Удалить ученика</button></td></tr>`}).join("")}</table></div>`:'<p class="mu">Пока нет учеников.</p>');
   changed.clear();
   el.onclick=async e=>{const {o,d}=e.target.dataset;if(o)report(students.find(s=>s.code===o));if(d&&await ask("Удалить ученика и результат?")){check(await db.from("students").delete().eq("code",d));load()}};
 }
