@@ -41,6 +41,14 @@ button{transition:transform .15s,filter .15s,border-color .2s}button:hover{filte
 .sheet:before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:var(--bd);margin:-6px auto 14px}
 .ans{background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:8px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+code{text-transform:uppercase;font-size:18px;font-weight:700;letter-spacing:2px}
+#toasts{z-index:9;left:12px;justify-items:end;pointer-events:none}#toasts div{background:var(--card);color:var(--tx);border:1px solid var(--ac);border-left-width:6px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:420px}
+.bad{border-color:var(--er)!important}.hint{display:block;color:var(--er);font-size:14px;margin:-4px 0 10px;animation:in .25s}
+:root[data-theme="light"]{color-scheme:light;--bg:#f4f6fb;--card:#fff;--tx:#1c2333;--mu:#5d667a;--ac:#4361d8;--acx:#fff;--bd:#dfe4ef;--ok:#1f8a55;--wn:#a96c05;--er:#c63b3b}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1218;--card:#191e28;--tx:#e8ebf3;--mu:#98a1b5;--ac:#8aa2ff;--acx:#0f1530;--bd:#2c3444;--ok:#5fd095;--wn:#e8b455;--er:#f0807a}
+body{transition:background .3s,color .3s}
+.mode{font-size:13px;padding:6px 12px;border-radius:99px}
+.top{display:flex;justify-content:flex-end;margin-bottom:6px}
 </style></head><body><main id="app"><p class="mu">Загрузка…</p></main><div id="toasts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -88,21 +96,44 @@ const stale=t=>tests.some(x=>x.title===t.title&&!same(x,t));
 
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const ABC="abcdefghjkmnpqrstuvwxyz23456789";
-const genCode=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>ABC[x%ABC.length]).join("");
+const ABC="abcdefghjkmnpqrstuvwxyz";
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+const genCode=()=>{const d=()=>rnd(10),l=()=>ABC[rnd(ABC.length)];return`${d()}${d()}${l()}${d()}${d()}${l()}`};
+// русские буквы, похожие на латинские
+const fixCode=v=>v.toLowerCase().replace(/\s/g,"").replace(/[авекмнрстух]/g,c=>"abekmhpctyx"["авекмнрстух".indexOf(c)]);
 const time=t=>t?new Date(t).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
 let admin=false,db,tests=[],students=[],tab="students",open=null,channel=null,timer=null,loaded=false,changed=new Set(),updated="",online=false;
 
+// оформление: светлая или тёмная тема
+let mode="";
+try{mode=localStorage.getItem("theme")}catch(e){}
+if(mode!=="light"&&mode!=="dark")mode=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+document.documentElement.dataset.theme=mode;
+const modeName=()=>mode==="dark"?"Светлая тема":"Тёмная тема";
+const modes=()=>`<div class="top"><button type="button" class="g mode">${modeName()}</button></div>`;
+document.addEventListener("click",e=>{if(!e.target.closest(".mode"))return;mode=mode==="dark"?"light":"dark";document.documentElement.dataset.theme=mode;try{localStorage.setItem("theme",mode)}catch(x){}
+  document.querySelectorAll(".mode").forEach(b=>b.textContent=modeName())});
+// свои подсказки об ошибках вместо системных
+let firstBad=true;
+document.addEventListener("invalid",e=>{e.preventDefault();const f=e.target,radio=f.type==="radio",box=radio?f.closest(".q"):f;
+  const text=radio?"Выбери один из ответов":f.validity.valueMissing?"Заполните это поле":f.type==="email"?"Проверьте email: например, name@mail.com":f.validity.tooShort?`Минимум ${f.minLength} символов`:"Проверьте это поле";
+  if(!radio)f.classList.add("bad");
+  if(!box.nextElementSibling?.classList.contains("hint")){const s=document.createElement("span");s.className="hint";s.textContent=text;box.after(s)}
+  if(firstBad){firstBad=false;box.scrollIntoView({block:"center",behavior:"smooth"});setTimeout(()=>firstBad=true,100)}},true);
+function clearHint(e){const f=e.target;if(!f.matches?.("input,textarea"))return;f.classList.remove("bad");const box=f.type==="radio"?f.closest(".q"):f;if(box.nextElementSibling?.classList.contains("hint"))box.nextElementSibling.remove()}
+document.addEventListener("input",clearHint);document.addEventListener("change",clearHint);
+function ru(m){return /rate limit|security purposes/i.test(m)?"Слишком много попыток, подождите немного":/password/i.test(m)?"Пароль не подходит, сделайте его сложнее":/email.*invalid|invalid.*email|validate email/i.test(m)?"Проверьте email":/fetch|network/i.test(m)?"Нет связи, проверьте интернет":/students_code_check/.test(m)?"Нужно обновить базу: выполните codes.sql":m}
+
 function toast(t){const d=document.createElement("div");d.textContent=t;$("#toasts").append(d);setTimeout(()=>d.remove(),5000)}
-function check(r){if(r.error){toast("Ошибка: "+r.error.message);throw r.error}return r.data}
+function check(r){if(r.error){toast("Ошибка: "+ru(r.error.message));throw r.error}return r.data}
 
 function login(msg=""){
   app.className="";
-  app.innerHTML=`<h1>Психологические тесты</h1>
-  <form class="card" id="sf"><h2>Я ученик</h2><label>Код от психолога<input id="code" autocapitalize="off" autocomplete="off" required></label><button>Войти</button></form>
+  app.innerHTML=`${modes()}<h1>Психологические тесты</h1>
+  <form class="card" id="sf"><h2>Я ученик</h2><label>Код от психолога<input id="code" placeholder="например, 61A72V" autocapitalize="off" autocomplete="off" required></label><button>Войти</button></form>
   <form class="card" id="tf"><h2>Психолог / администратор</h2><label>Email<input id="em" type="email" required></label><label>Пароль<input id="pw" type="password" required></label><button class="g">Войти</button></form>
   <p class="er">${esc(msg)}</p>`;
-  $("#sf").onsubmit=e=>{e.preventDefault();student($("#code").value.trim().toLowerCase())};
+  $("#sf").onsubmit=e=>{e.preventDefault();student(fixCode($("#code").value))};
   $("#tf").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("#em").value.trim(),password:$("#pw").value});error?login("Неверный email или пароль"):enter()};
 }
 
@@ -110,9 +141,9 @@ async function student(code){
   const {data:u,error}=await db.rpc("student_open",{p_code:code});
   if(error)return login("Ошибка соединения: "+error.message);
   if(!u)return login("Код не найден");
-  if(u.status==="done"){app.innerHTML=`<div class="card center"><div class="emo">🌿</div><h1>Готово, спасибо!</h1><button id="out">Выйти</button></div>`;$("#out").onclick=()=>login();return}
+  if(u.status==="done"){app.innerHTML=`${modes()}<div class="card center"><div class="emo">🌿</div><h1>Готово, спасибо!</h1><button id="out">Выйти</button></div>`;$("#out").onclick=()=>login();return}
   const t=u.test,n=t.questions.length;
-  app.innerHTML=`<h1>Привет, ${esc(u.name)}!</h1><form class="card" id="f"><h2>${esc(t.title)}</h2><p class="mu">Отвечай честно: правильных и неправильных ответов нет.</p><div class="bar"><i id="pr" style="width:0"></i></div>
+  app.innerHTML=`${modes()}<h1>Привет, ${esc(u.name)}!</h1><form class="card" id="f"><h2>${esc(t.title)}</h2><p class="mu">Отвечай честно: правильных и неправильных ответов нет.</p><div class="bar"><i id="pr" style="width:0"></i></div>
   ${t.questions.map((q,i)=>`<div class="q"><b>${i+1}. ${esc(q)}</b>${t.scale.map((o,j)=>`<label class="opt"><input type="radio" name="q${i}" value="${j}" required>${esc(o.l)}</label>`).join("")}</div>`).join("")}<p><button>Завершить</button></p></form>`;
   const f=$("#f");
   f.onchange=()=>$("#pr").style.width=f.querySelectorAll(":checked").length/n*100+"%";
@@ -142,7 +173,7 @@ async function load(){
 
 function teacher(){
   app.className="wide";
-  app.innerHTML=`<div class="row"><h1 class="grow">${admin?"Кабинет администратора":"Кабинет психолога"}</h1><button class="g" id="out">Выйти</button></div>
+  app.innerHTML=`${modes()}<div class="row"><h1 class="grow">${admin?"Кабинет администратора":"Кабинет психолога"}</h1><button class="g" id="out">Выйти</button></div>
   <p class="row"><button id="t1" class="${tab==="students"?"":"g"}">Ученики</button><button id="t2" class="${tab==="tests"?"":"g"}">Тесты</button>${admin?`<button id="t3" class="${tab==="staff"?"":"g"}">Психологи</button>`:""}</p><div id="body"></div>`;
   $("#out").onclick=leave;$("#t1").onclick=()=>{tab="students";teacher()};$("#t2").onclick=()=>{tab="tests";teacher()};
   if(admin)$("#t3").onclick=()=>{tab="staff";teacher()};
@@ -222,7 +253,7 @@ async function staff(){
       // отдельное подключение, чтобы администратор не вышел из своего аккаунта
       const tmp=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"new-staff"}});
       const r=await tmp.auth.signUp({email,password}),old=r.error&&/already/i.test(r.error.message);
-      if(r.error&&!old)return toast("Не удалось создать: "+r.error.message);
+      if(r.error&&!old)return toast("Не удалось создать: "+ru(r.error.message));
       check(await db.rpc("staff_add",{p_email:email}));form.reset();toast(old?"Доступ выдан, пароль прежний":"Психолог добавлен");show();
     }finally{b.disabled=false}};
   $("#st").onclick=async e=>{const id=e.target.dataset.r;if(id&&await ask("Убрать доступ у психолога?","Убрать")){check(await db.rpc("staff_remove",{p_id:id}));show()}};
