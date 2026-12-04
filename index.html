@@ -75,10 +75,10 @@ button:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
 .lvl{--c:var(--ac);border:2px solid var(--bd);border-radius:16px;padding:14px;margin:12px 0}.lvl .bar{margin:10px 0}.lvl .bar i{background:var(--c)}
 .lvl.z0{--c:#2f9e62;border-color:var(--c);background:rgba(47,158,98,.14)}.lvl.z1{--c:#d69a12;border-color:var(--c);background:rgba(214,154,18,.16)}.lvl.z2{--c:#d64545;border-color:var(--c);background:rgba(214,69,69,.16)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.chips button{padding:7px 14px;border-radius:99px;font-size:14px}
-button.redf{background:transparent;color:var(--tx);border:1.5px solid #d64545}button.redf.on{background:#d64545;color:#fff}
 </style></head><body><main id="app"><p class="mu">Загрузка…</p></main><div id="toasts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const VERSION="Бета 11";
 // ===== ВСТАВЬТЕ ДАННЫЕ СВОЕГО ПРОЕКТА SUPABASE =====
 const SUPABASE_URL = "https://lqrjqoknrywfjaqafqxv.supabase.co";
 const SUPABASE_KEY = "sb_publishable_NWLUu0BnE3e4A39lqnJJOg_wOomi8Xp"; // НЕ secret и НЕ service_role!
@@ -137,6 +137,13 @@ LIB.push({title:"Готовность к экзаменам: подробный 
 LIB.push({title:"Эмоции: подробный опрос",description:"Высокий балл: справляться с эмоциями труднее.",scale:FREQ,questions:["Моё настроение резко меняется", "Я злюсь из-за мелочей", "Мне трудно успокоиться", "Я долго держу обиду", "Мне хочется плакать", "Я не могу объяснить, что чувствую", "Я говорю резкости и потом жалею", "Мне трудно попросить о поддержке", "Я скрываю переживания", "Волнение мешает заниматься", "Я чувствую раздражение дома", "Я чувствую раздражение в школе", "Мне хочется ото всех закрыться", "Мне трудно радоваться обычным вещам"]});
 LIB.push({title:"Самостоятельность: подробный опрос",description:"Высокий балл: самостоятельности больше.",scale:USU,questions:["Я сам(а) собираюсь в школу", "Я помню о заданиях", "Я планирую свой день", "Я начинаю дела без напоминаний", "Я довожу работу до конца", "Я проверяю результат", "Я прошу помощи, когда она нужна", "Я принимаю простые решения", "Я признаю свои ошибки", "Я ищу способ их исправить", "Я выполняю обещания", "Я распределяю время на отдых", "Я забочусь о своих вещах", "Я готовлюсь к делам заранее"]});
 GOOD.push("Отношения с учителями","Адаптация в пятом классе","Интересы и увлечения","Готовность к экзаменам: подробный опрос","Самостоятельность: подробный опрос");
+LIB.push({title:"Настрой на учебную неделю",description:"Высокий балл: настрой лучше.",scale:YES,questions:["Я иду в школу спокойно", "На этой неделе есть то, чего я жду", "Мне хватает сил на уроки", "Я понимаю, что нужно сделать", "Мне есть с кем поговорить", "Я верю, что справлюсь"]});
+LIB.push({title:"Реакция на ошибки",description:"Высокий балл: ошибки переживаются тяжелее.",scale:ME,questions:["Я долго ругаю себя за ошибку", "Из-за одной неудачи портится весь день", "Я боюсь, что надо мной посмеются", "После ошибки мне хочется всё бросить", "Мне стыдно просить объяснить ещё раз", "Я скрываю плохие результаты"]});
+LIB.push({title:"Работа в команде",description:"Высокий балл: работать в группе получается лучше.",scale:USU,questions:["Я выслушиваю идеи других", "Я предлагаю свои идеи", "Я выполняю свою часть работы", "Я помогаю участникам группы", "Я спокойно принимаю замечания", "Я умею договариваться", "Я благодарю за помощь", "Я не перебиваю", "Я признаю чужой успех", "Мы доводим общее дело до конца"]});
+LIB.push({title:"Нагрузка и свободное время",description:"Высокий балл: трудностей из-за нагрузки больше.",scale:OFT,questions:["Уроки занимают весь вечер", "Я жертвую сном ради заданий", "У меня не остаётся времени на отдых", "Занятия после школы утомляют меня", "В выходные я не успеваю восстановиться", "Я переживаю, что ничего не успею", "Мне приходится отказываться от увлечений", "Я ем в спешке из-за дел", "Мне трудно выбрать, с чего начать", "Я чувствую, что от меня ждут слишком многого"]});
+LIB.push({title:"Обиды в школе: подробный опрос",description:"Высокий балл: неприятные ситуации бывают чаще.",scale:FREQ,questions:["Меня обзывают", "Надо мной обидно смеются", "Мои вещи портят или прячут", "Меня толкают или бьют", "Обо мне распускают слухи", "Меня намеренно не принимают в общие дела", "Мне угрожают", "Мне пишут обидное в сети", "Я боюсь оставаться на перемене", "Я избегаю некоторых мест в школе", "Мне не хочется идти в школу из-за других ребят", "Я боюсь рассказать об обидах", "Я видел(а), как обижают других", "Мне кажется, что никто не заступится"]});
+LIB.push({title:"Будущее и цели: подробный опрос",description:"Высокий балл: целей и ясности больше.",scale:YES,questions:["У меня есть цель на этот год", "Я знаю первый шаг к ней", "Я понимаю свои интересы", "Я знаю свои сильные стороны", "Я вижу, чему мне нужно научиться", "Я пробую новые занятия", "Я узнаю о профессиях", "Мне есть с кем обсудить планы", "Взрослые уважают мои интересы", "Я могу изменить план, если нужно", "Неудачи не отменяют мои цели", "Я замечаю свой прогресс", "Я с надеждой думаю о будущем"]});
+GOOD.push("Настрой на учебную неделю","Работа в команде","Будущее и цели: подробный опрос");
 const GROUPS=[["Быстрые тесты","до 7 вопросов",n=>n<=7],["Средние тесты","8–12 вопросов",n=>n>7&&n<=12],["Углублённые тесты","от 13 вопросов",n=>n>12]];
 const opened=new Set();
 const grouped=(list,item)=>GROUPS.map(([name,about,fit],g)=>{const l=list.filter(t=>fit(t.questions.length));return l.length?`<details class="sub" data-g="${g}" ${opened.has(g)?"open":""}><summary><span>${name} <span class="mu">(${l.length}) · ${about}</span></span></summary><div class="lib inner">${l.map(item).join("")}</div></details>`:""}).join("");
@@ -190,7 +197,7 @@ function login(msg=""){
   app.innerHTML=`${modes()}<h1>Психологические тесты</h1>
   <form novalidate class="card" id="sf"><h2>Я ученик</h2><label>Код от психолога<input id="code" placeholder="например, 48215K" autocapitalize="off" autocomplete="off" required></label><button>Войти</button></form>
   <form novalidate class="card" id="tf"><h2>Психолог / администратор</h2><label>Email<input id="em" type="email" required></label><label>Пароль<input id="pw" type="password" required></label><button class="g">Войти</button></form>
-  <p class="er">${esc(msg)}</p><p class="mu">Бета 10</p>`;
+  <p class="er">${esc(msg)}</p><p class="mu">${VERSION}</p>`;
   $("#sf").onsubmit=e=>{e.preventDefault();student(fixCode($("#code").value))};
   $("#tf").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("#em").value.trim(),password:$("#pw").value});error?login("Неверный email или пароль"):enter()};
 }
@@ -226,7 +233,7 @@ async function enter(){
     .subscribe(s=>{online=s==="SUBSCRIBED";if(online)load();else live()});
   timer=setInterval(load,30000); // подстраховка при обрыве связи
 }
-async function leave(){clearInterval(timer);if(channel)await db.removeChannel(channel);channel=null;await db.auth.signOut();students=[];tests=[];search="";klass="";onlyRed=false;login()}
+async function leave(){clearInterval(timer);if(channel)await db.removeChannel(channel);channel=null;await db.auth.signOut();students=[];tests=[];search="";klass="";login()}
 
 async function load(){
   const [a,b]=await Promise.all([db.from("students").select("*").order("created_at",{ascending:false}),db.from("tests").select("*").order("created_at")]);
@@ -240,14 +247,14 @@ async function load(){
 function teacher(){
   app.className="wide";
   app.innerHTML=`${modes()}<div class="row"><h1 class="grow">${admin?"Кабинет администратора":"Кабинет психолога"}</h1><button class="g" id="out">Выйти</button></div>
-  <p class="row"><button id="t1" class="${tab==="students"?"":"g"}">Ученики</button><button id="t2" class="${tab==="tests"?"":"g"}">Тесты</button>${admin?`<button id="t3" class="${tab==="staff"?"":"g"}">Психологи</button>`:""}</p><div id="body"></div>`;
+  <p class="row"><button id="t1" class="${tab==="students"?"":"g"}">Ученики</button><button id="t2" class="${tab==="tests"?"":"g"}">Тесты</button>${admin?`<button id="t3" class="${tab==="staff"?"":"g"}">Психологи</button>`:""}</p><div id="body"></div><p class="mu" style="text-align:center">${VERSION}</p>`;
   $("#out").onclick=leave;$("#t1").onclick=()=>{tab="students";teacher()};$("#t2").onclick=()=>{tab="tests";teacher()};
   if(admin)$("#t3").onclick=()=>{tab="staff";teacher()};
   if(tab==="staff")return staff();
   if(tab==="students"){
     $("#body").innerHTML=`<div class="cols"><form novalidate class="card side" id="f"><h2>Новый ученик</h2><label>Имя или шифр<input id="nm" required></label><label>Класс<input id="kl" placeholder="например, 7А" maxlength="12" autocomplete="off"></label><label>Тест</label><button type="button" class="field" id="ts"></button><button>Добавить</button><p class="mu">Код создаётся автоматически.</p><button type="button" class="g" id="bulk">Коды на весь класс</button></form>
     <div class="card"><h2>Результаты</h2><label>Поиск ученика<input id="find" type="search" placeholder="Имя, фамилия или код" autocomplete="off" value="${esc(search)}"></label><p><button type="button" class="g" id="exp">Экспорт всех в Excel</button></p><div id="filters"></div><div id="live"></div></div></div>`;
-    $("#bulk").onclick=bulk;$("#filters").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.k!==undefined)klass=b.dataset.k;if(b.id==="red")onlyRed=!onlyRed;live()};
+    $("#bulk").onclick=bulk;$("#filters").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.k!==undefined)klass=b.dataset.k;live()};
     $("#find").oninput=e=>{search=e.target.value;live()};$("#exp").onclick=()=>exportList(found(),filtered()?"spisok":"vse-ucheniki");
     $("#f").onsubmit=async e=>{e.preventDefault();const t=tests.find(x=>x.id===chosen),name=$("#nm").value.trim();if(!t)return picker();if(!name)return;
       check(await db.from("students").insert({code:genCode(),class_name:normClass($("#kl").value),name,test:{title:t.title,questions:t.questions,scale:t.scale}}));$("#nm").value="";load()};
@@ -331,16 +338,15 @@ function exportList(list,name){
 }
 let search="";
 const norm=v=>String(v??"").toLowerCase().replace(/ё/g,"е").trim();
-let klass="",onlyRed=false;
+let klass="";
 const normClass=v=>String(v??"").replace(/\s+/g,"").toUpperCase().slice(0,12);
-const isRed=s=>{if(s.status!=="done"||!(s.max>0)||s.talked)return false;const r=summary(s);return r.known&&r.i===2};
-const filtered=()=>!!(search.trim()||klass||onlyRed);
-const found=()=>{const words=norm(search).split(/\s+/).filter(Boolean);return students.filter(s=>(!klass||s.class_name===klass)&&(!onlyRed||isRed(s))&&words.every(w=>norm(s.name+" "+s.code+" "+(s.class_name||"")).includes(w)))};
+const filtered=()=>!!(search.trim()||klass);
+const found=()=>{const words=norm(search).split(/\s+/).filter(Boolean);return students.filter(s=>(!klass||s.class_name===klass)&&words.every(w=>norm(s.name+" "+s.code+" "+(s.class_name||"")).includes(w)))};
 function filters(){
   const el=$("#filters");if(!el)return;
   const list=[...new Set(students.map(s=>s.class_name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ru",{numeric:true}));
   if(klass&&!list.includes(klass))klass="";
-  const html=(list.length?`<div class="chips">${["",...list].map(k=>`<button type="button" class="${klass===k?"":"g"}" data-k="${esc(k)}">${k?esc(k):"Все классы"}</button>`).join("")}</div>`:"")+`<p><button type="button" id="red" class="redf ${onlyRed?"on":""}">Красные без беседы: ${students.filter(isRed).length}</button></p>`;
+  const html=(list.length?`<div class="chips">${["",...list].map(k=>`<button type="button" class="${klass===k?"":"g"}" data-k="${esc(k)}">${k?esc(k):"Все классы"}</button>`).join("")}</div>`:"");
   if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}
   $("#exp").textContent=filtered()?`Экспорт показанных в Excel (${found().length})`:"Экспорт всех в Excel";
 }
