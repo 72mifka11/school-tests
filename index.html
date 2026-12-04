@@ -64,6 +64,8 @@ summary:after{content:"";width:9px;height:9px;border:solid var(--ac);border-widt
 .inner{padding:0 16px 16px;animation:in .3s}
 .quiz{display:flex;flex-direction:column;min-height:calc(100vh - 32px);min-height:calc(100dvh - 32px)}.quiz .q{flex:1;display:flex;flex-direction:column;justify-content:center;border:0}.quiz h2{font-size:25px;line-height:1.35;margin-bottom:20px}.quiz .opt{padding:17px 14px;font-size:18px;margin:6px 0;border-radius:14px}.quiz .foot{display:flex;gap:10px}.quiz .foot button{flex:1;padding:15px}.quiz .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 details.sub{border:1px solid var(--bd);border-radius:14px;margin-top:10px}details.sub>summary{font-size:16px;padding:14px}details.sub>.inner{padding:0 10px 10px}
+.check{display:flex;align-items:center;gap:10px;margin-bottom:12px}.check input{width:22px;height:22px;margin:0;accent-color:var(--ac)}
+.zone{display:block;width:fit-content;margin:6px 0;padding:5px 12px;border-radius:12px;border:1.5px solid var(--bd);font-size:14px;font-weight:600}.zone.z0{border-color:#2f9e62;background:rgba(47,158,98,.14)}.zone.z1{border-color:#d69a12;background:rgba(214,154,18,.16)}.zone.z2{border-color:#d64545;background:rgba(214,69,69,.16)}
 </style></head><body><main id="app"><p class="mu">Загрузка…</p></main><div id="toasts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -116,6 +118,15 @@ LIB.push({title:"Стресс: подробный опрос",description:"Вы�
 LIB.push({title:"Мотивация: подробный опрос",description:"Высокий балл: выше интерес и стремление учиться.",scale:YES,questions:["Мне интересно узнавать новое", "У меня есть любимый предмет", "Я понимаю, зачем учусь", "Я ставлю себе учебные цели", "Мне нравится решать сложные задачи", "Я довожу работу до конца", "Я стараюсь даже без проверки", "Ошибки помогают мне учиться", "Я ищу дополнительную информацию", "Мне хочется улучшить свои результаты", "Я участвую в обсуждениях на уроке", "Я вижу пользу знаний в жизни", "Мои старания приносят результат", "Мне интересны школьные проекты", "Меня поддерживают в учёбе", "Я с интересом думаю о будущем обучении"]});
 LIB.push({title:"Жизнь в классе: подробный опрос",description:"Высокий балл: атмосфера в классе ощущается лучше.",scale:YES,questions:["Мне комфортно в классе", "У меня есть с кем поговорить", "Меня слушают, когда я говорю", "Одноклассники помогают друг другу", "Новеньких принимают доброжелательно", "Споры удаётся решать спокойно", "Я могу высказать своё мнение", "Надо мной не смеются обидно", "Других тоже не обижают", "Меня включают в общие дела", "Мне спокойно работать в группе", "Мои вещи не трогают без спроса", "Классный руководитель готов выслушать", "Я знаю, кому сообщить об обиде", "Мне нравится участвовать в делах класса", "Я чувствую себя частью класса"]});
 GOOD.push("Уверенность в своих силах","Школьное самочувствие","Привычки в учёбе","Общение со сверстниками","Мотивация: подробный опрос","Жизнь в классе: подробный опрос");
+LIB.push({title:"Отношения с учителями",description:"Высокий балл: отношения с учителями ощущаются лучше.",scale:YES,questions:["Я могу задать учителю вопрос", "Учителя объясняют понятно", "Меня выслушивают", "Замечания мне делают спокойно", "Мои старания замечают", "Я знаю, к какому учителю обратиться"]});
+LIB.push({title:"Безопасность в интернете",description:"Высокий балл: неприятные ситуации в сети бывают чаще.",scale:FREQ,questions:["Мне пишут неприятные сообщения", "Незнакомые люди просят личные сведения", "Я расстраиваюсь из-за комментариев", "Меня добавляют в нежелательные чаты", "Мои фото или слова используют без согласия", "Мне тревожно открывать сообщения"]});
+LIB.push({title:"Дружба и одиночество",description:"Высокий балл: одиночество ощущается сильнее.",scale:FREQ,questions:["Мне не с кем поговорить", "Я чувствую себя лишним(ей) в компании", "Перемены я провожу в одиночестве против желания", "Мне кажется, что меня не понимают", "Меня забывают позвать", "Мне трудно найти себе пару для задания", "Я скучаю по близкому общению", "Я стесняюсь первым(ой) начать разговор", "Мне кажется, что другим без меня лучше", "Я грущу из-за отношений с ребятами"]});
+LIB.push({title:"Адаптация в пятом классе",description:"Высокий балл: ученик лучше освоился.",scale:YES,questions:["Мне понятно расписание", "Я нахожу нужные кабинеты", "Я привыкаю к разным учителям", "Я справляюсь с домашними заданиями", "У меня есть приятели в классе", "Я знаю классного руководителя и могу обратиться к нему", "Я успеваю собраться на следующий урок", "Мне спокойно идти в школу", "Я могу попросить помощи", "Мне нравится что-то в новой школьной жизни"]});
+LIB.push({title:"Интересы и увлечения",description:"Высокий балл: интересы и увлечения выражены ярче.",scale:YES,questions:["У меня есть любимое занятие", "Мне хочется пробовать новое", "Я нахожу время на увлечения", "Мне есть кому рассказать об интересах", "Я хочу развивать свои умения", "Занятия по интересам дают мне силы", "Я горжусь тем, что делаю", "Я знаю о кружках или секциях рядом", "Мне нравится что-то создавать", "Я продолжаю дело, даже когда трудно"]});
+LIB.push({title:"Готовность к экзаменам: подробный опрос",description:"Высокий балл: ученик чувствует себя более готовым.",scale:YES,questions:["Я знаю даты экзаменов", "Я понимаю, как проходит экзамен", "У меня есть план подготовки", "Я знаю свои слабые темы", "Я регулярно повторяю материал", "Я решаю пробные задания", "Я разбираю свои ошибки", "Я умею распределять время", "Мне есть у кого спросить совета", "Я нахожу время на сон", "Я делаю перерывы", "Взрослые поддерживают меня", "Я знаю, что делать при сильном волнении", "Я верю, что смогу подготовиться"]});
+LIB.push({title:"Эмоции: подробный опрос",description:"Высокий балл: справляться с эмоциями труднее.",scale:FREQ,questions:["Моё настроение резко меняется", "Я злюсь из-за мелочей", "Мне трудно успокоиться", "Я долго держу обиду", "Мне хочется плакать", "Я не могу объяснить, что чувствую", "Я говорю резкости и потом жалею", "Мне трудно попросить о поддержке", "Я скрываю переживания", "Волнение мешает заниматься", "Я чувствую раздражение дома", "Я чувствую раздражение в школе", "Мне хочется ото всех закрыться", "Мне трудно радоваться обычным вещам"]});
+LIB.push({title:"Самостоятельность: подробный опрос",description:"Высокий балл: самостоятельности больше.",scale:USU,questions:["Я сам(а) собираюсь в школу", "Я помню о заданиях", "Я планирую свой день", "Я начинаю дела без напоминаний", "Я довожу работу до конца", "Я проверяю результат", "Я прошу помощи, когда она нужна", "Я принимаю простые решения", "Я признаю свои ошибки", "Я ищу способ их исправить", "Я выполняю обещания", "Я распределяю время на отдых", "Я забочусь о своих вещах", "Я готовлюсь к делам заранее"]});
+GOOD.push("Отношения с учителями","Адаптация в пятом классе","Интересы и увлечения","Готовность к экзаменам: подробный опрос","Самостоятельность: подробный опрос");
 const GROUPS=[["Быстрые тесты","до 7 вопросов",n=>n<=7],["Средние тесты","8–12 вопросов",n=>n>7&&n<=12],["Углублённые тесты","от 13 вопросов",n=>n>12]];
 const opened=new Set();
 const grouped=(list,item)=>GROUPS.map(([name,about,fit],g)=>{const l=list.filter(t=>fit(t.questions.length));return l.length?`<details class="sub" data-g="${g}" ${opened.has(g)?"open":""}><summary><span>${name} <span class="mu">(${l.length}) · ${about}</span></span></summary><div class="lib inner">${l.map(item).join("")}</div></details>`:""}).join("");
@@ -159,7 +170,7 @@ document.addEventListener("invalid",e=>{e.preventDefault();const f=e.target,radi
 function clearHint(e){const f=e.target;if(!f.matches?.("input,textarea"))return;f.classList.remove("bad");const box=f.type==="radio"?f.closest(".q"):f;if(box.nextElementSibling?.classList.contains("hint"))box.nextElementSibling.remove()}
 document.addEventListener("submit",e=>{if(!e.target.checkValidity()){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener("input",clearHint);document.addEventListener("change",clearHint);
-function ru(m){return /rate limit|security purposes/i.test(m)?"Слишком много попыток, подождите немного":/password/i.test(m)?"Пароль не подходит, сделайте его сложнее":/email.*invalid|invalid.*email|validate email/i.test(m)?"Проверьте email":/fetch|network/i.test(m)?"Нет связи, проверьте интернет":/students_code_check/.test(m)?"Нужно обновить базу: выполните новый код в Supabase":m}
+function ru(m){return /talked|note/.test(m)?"Нужно обновить базу: выполните notes.sql":/rate limit|security purposes/i.test(m)?"Слишком много попыток, подождите немного":/password/i.test(m)?"Пароль не подходит, сделайте его сложнее":/email.*invalid|invalid.*email|validate email/i.test(m)?"Проверьте email":/fetch|network/i.test(m)?"Нет связи, проверьте интернет":/students_code_check/.test(m)?"Нужно обновить базу: выполните новый код в Supabase":m}
 
 function toast(t){const d=document.createElement("div");d.textContent=t;$("#toasts").append(d);setTimeout(()=>d.remove(),5000)}
 function check(r){if(r.error){toast("Ошибка: "+ru(r.error.message));throw r.error}return r.data}
@@ -169,7 +180,7 @@ function login(msg=""){
   app.innerHTML=`${modes()}<h1>Психологические тесты</h1>
   <form novalidate class="card" id="sf"><h2>Я ученик</h2><label>Код от психолога<input id="code" placeholder="например, 48215K" autocapitalize="off" autocomplete="off" required></label><button>Войти</button></form>
   <form novalidate class="card" id="tf"><h2>Психолог / администратор</h2><label>Email<input id="em" type="email" required></label><label>Пароль<input id="pw" type="password" required></label><button class="g">Войти</button></form>
-  <p class="er">${esc(msg)}</p><p class="mu">Версия 5</p>`;
+  <p class="er">${esc(msg)}</p><p class="mu">Версия 6</p>`;
   $("#sf").onsubmit=e=>{e.preventDefault();student(fixCode($("#code").value))};
   $("#tf").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("#em").value.trim(),password:$("#pw").value});error?login("Неверный email или пароль"):enter()};
 }
@@ -279,16 +290,28 @@ function picker(){
   const o=modal(`<h2>Какой тест выбрать?</h2>${grouped(tests,t=>`<button type="button" class="pick ${t.id===chosen?"on":""}" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><span class="mu">${esc(t.description||"Свой тест")} Вопросов: ${t.questions.length}.</span></button>`)}<p><button type="button" class="g" data-close>Закрыть</button></p>`);
   o.addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(b){chosen=b.dataset.id;options();o.close()}});
 }
+const COLORS=false;
+const ZONES=[["z0","Зелёный: наблюдать"],["z1","Жёлтый: побеседовать"],["z2","Красный: встреча в первую очередь"]];
+function zone(s){
+  if(!COLORS||s.status!=="done"||!(s.max>0))return"";
+  if(!LIB.some(t=>t.title===s.test.title))return'<span class="zone">Свой тест: без цвета</span>';
+  const p=Math.round(s.score/s.max*100);let i=p<34?0:p<67?1:2;if(GOOD.includes(s.test.title))i=2-i;
+  return`<span class="zone ${ZONES[i][0]}">${ZONES[i][1]}</span>`;
+}
 function report(s){
   const p=Math.round(s.score/s.max*100),title=s.test.title,a=ADVICE[title],good=GOOD.includes(title),known=LIB.some(t=>t.title===title);
   const level=p<34?"низкий":p<67?"средний":"высокий";let i=p<34?0:p<67?1:2;if(good)i=2-i;
   let head="Оцените по смыслу теста",rec="Это ваш тест: сайт не знает, хорошо или плохо, когда балл высокий. Просмотрите ответы и обсудите заметные пункты с учеником.";
   if(known){head=["Всё выглядит спокойно","Стоит присмотреться","Нужно ваше внимание"][i];
     rec=a?a[i]:["Поддерживать то, что получается, и при изменениях повторить опрос.","В спокойной беседе уточнить, что вызывает трудности.","Провести индивидуальную беседу, при необходимости углублённую диагностику, обсудить поддержку со взрослыми."][i]}
-  modal(`<h2>${esc(s.name)}</h2><p class="mu">${esc(title)} · ${time(s.finished_at)}</p>
+  const win=modal(`<h2>${esc(s.name)}</h2><p class="mu">${esc(title)} · ${time(s.finished_at)}</p>
   <div class="big">${p}%</div><p>${Number(s.score)} из ${Number(s.max)} баллов, уровень ${level}</p><div class="bar"><i style="width:${p}%"></i></div>
+  <p>${zone(s)}</p>
   <div class="box"><b>${head}</b><br>${esc(rec)}</div><p class="mu">Это первичное наблюдение, а не диагноз. Границы уровней условные.</p>
+  <div class="box"><label class="check"><input type="checkbox" id="talked" ${s.talked?"checked":""}> Беседа проведена</label><label>Заметка психолога<textarea id="note" maxlength="2000">${esc(s.note||"")}</textarea></label><button type="button" id="savenote">Сохранить отметку</button></div>
   <h2>Ответы</h2>${s.answers.map((x,n)=>`<div class="ans">${n+1}. ${esc(x.q)}<br><span class="chip">${esc(x.a)}</span></div>`).join("")}<p><button data-close>Закрыть</button></p>`);
+  win.querySelector("#savenote").onclick=async e=>{const btn=e.target;btn.disabled=true;
+    try{check(await db.from("students").update({talked:win.querySelector("#talked").checked,note:win.querySelector("#note").value.trim()}).eq("code",s.code));toast("Отметка сохранена");await load()}finally{btn.disabled=false}};
 }
 async function staff(){
   $("#body").innerHTML=`<form novalidate class="card" id="f"><h2>Добавить психолога</h2><p class="mu">Придумайте психологу пароль и передайте лично. Если аккаунт с этим email уже есть, ему вернётся доступ, а пароль останется прежним.</p><label>Email психолога<input id="se" type="email" required></label><label>Пароль (от 8 символов)<input id="sp" type="text" minlength="8" autocomplete="off" required></label><button>Добавить</button></form><div class="card"><h2>Сотрудники</h2><div id="st"></div></div>`;
@@ -316,7 +339,7 @@ function live(){
   el.innerHTML=`<div class="stats"><div><b>${students.length}</b>Всего</div><div><b>${count("started")}</b>Проходят</div><div><b>${count("done")}</b>Завершили</div></div>
   <p class="mu"><span class="dot ${online?"":"off"}"></span>Обновлено: ${esc(updated)}</p>`+(students.length?`<div class="tw"><table><tr><th>Ученик / код</th><th>Тест</th><th>Статус</th><th>Результат</th><th></th></tr>${students.map(s=>{const p=s.status==="done"&&s.max>0?Math.round(s.score/s.max*100):null;
   return`<tr class="${changed.has(s.code)?"flash":""}"><td><b>${esc(s.name)}</b><br><code>${esc(s.code)}</code></td><td>${esc(s.test.title)}</td><td class="${esc(s.status)}">${{new:"не начал",started:"проходит",done:"завершил"}[s.status]}<div class="mu">${time(s.finished_at||s.started_at)}</div></td>
-  <td>${p===null?"—":`${Number(s.score)}/${Number(s.max)} (${p}%)<div class="bar"><i style="width:${p}%"></i></div><button class="g" data-o="${esc(s.code)}">Подробно</button>`}</td><td><button class="g del" data-d="${esc(s.code)}">Удалить ученика</button></td></tr>`}).join("")}</table></div>`:'<p class="mu">Пока нет учеников.</p>');
+  <td>${p===null?"—":`${Number(s.score)}/${Number(s.max)} (${p}%)<div class="bar"><i style="width:${p}%"></i></div><button class="g" data-o="${esc(s.code)}">Подробно</button>`}${zone(s)}${s.talked?'<div class="done">✓ Беседа проведена</div>':""}${s.note?'<div class="mu">Есть заметка</div>':""}</td><td><button class="g del" data-d="${esc(s.code)}">Удалить ученика</button></td></tr>`}).join("")}</table></div>`:'<p class="mu">Пока нет учеников.</p>');
   changed.clear();
   el.onclick=async e=>{const {o,d}=e.target.dataset;if(o)report(students.find(s=>s.code===o));if(d&&await ask("Удалить ученика и результат?")){check(await db.from("students").delete().eq("code",d));load()}};
 }
