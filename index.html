@@ -78,7 +78,7 @@ button:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
 </style></head><body><main id="app"><p class="mu">Загрузка…</p></main><div id="toasts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION="Бета 11";
+const VERSION="Бета 12";
 // ===== ВСТАВЬТЕ ДАННЫЕ СВОЕГО ПРОЕКТА SUPABASE =====
 const SUPABASE_URL = "https://lqrjqoknrywfjaqafqxv.supabase.co";
 const SUPABASE_KEY = "sb_publishable_NWLUu0BnE3e4A39lqnJJOg_wOomi8Xp"; // НЕ secret и НЕ service_role!
@@ -247,14 +247,19 @@ async function load(){
 function teacher(){
   app.className="wide";
   app.innerHTML=`${modes()}<div class="row"><h1 class="grow">${admin?"Кабинет администратора":"Кабинет психолога"}</h1><button class="g" id="out">Выйти</button></div>
-  <p class="row"><button id="t1" class="${tab==="students"?"":"g"}">Ученики</button><button id="t2" class="${tab==="tests"?"":"g"}">Тесты</button>${admin?`<button id="t3" class="${tab==="staff"?"":"g"}">Психологи</button>`:""}</p><div id="body"></div><p class="mu" style="text-align:center">${VERSION}</p>`;
+  <p class="row"><button id="t1" class="${tab==="students"?"":"g"}">Ученики</button><button id="t2" class="${tab==="tests"?"":"g"}">Тесты</button><button id="t4" class="${tab==="lab"?"":"g"}">Эксперименты</button>${admin?`<button id="t3" class="${tab==="staff"?"":"g"}">Психологи</button>`:""}</p><div id="body"></div><p class="mu" style="text-align:center">${VERSION}</p>`;
   $("#out").onclick=leave;$("#t1").onclick=()=>{tab="students";teacher()};$("#t2").onclick=()=>{tab="tests";teacher()};
   if(admin)$("#t3").onclick=()=>{tab="staff";teacher()};
+  $("#t4").onclick=()=>{tab="lab";teacher()};
   if(tab==="staff")return staff();
+  if(tab==="lab"){
+    $("#body").innerHTML=`<div class="card"><h2>Коды на весь класс</h2><p class="mu">Экспериментальная функция: сначала проверьте на пробном классе. Созданные ученики появятся во вкладке «Ученики».</p><label>Тест</label><button type="button" class="field" id="ts"></button><button type="button" id="bulk">Создать коды</button></div>`;
+    $("#ts").onclick=picker;$("#bulk").onclick=bulk;options();return;
+  }
   if(tab==="students"){
-    $("#body").innerHTML=`<div class="cols"><form novalidate class="card side" id="f"><h2>Новый ученик</h2><label>Имя или шифр<input id="nm" required></label><label>Класс<input id="kl" placeholder="например, 7А" maxlength="12" autocomplete="off"></label><label>Тест</label><button type="button" class="field" id="ts"></button><button>Добавить</button><p class="mu">Код создаётся автоматически.</p><button type="button" class="g" id="bulk">Коды на весь класс</button></form>
+    $("#body").innerHTML=`<div class="cols"><form novalidate class="card side" id="f"><h2>Новый ученик</h2><label>Имя или шифр<input id="nm" required></label><label>Класс<input id="kl" placeholder="например, 7А" maxlength="12" autocomplete="off"></label><label>Тест</label><button type="button" class="field" id="ts"></button><button>Добавить</button><p class="mu">Код создаётся автоматически.</p></form>
     <div class="card"><h2>Результаты</h2><label>Поиск ученика<input id="find" type="search" placeholder="Имя, фамилия или код" autocomplete="off" value="${esc(search)}"></label><p><button type="button" class="g" id="exp">Экспорт всех в Excel</button></p><div id="filters"></div><div id="live"></div></div></div>`;
-    $("#bulk").onclick=bulk;$("#filters").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.k!==undefined)klass=b.dataset.k;live()};
+    $("#filters").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.k!==undefined)klass=b.dataset.k;live()};
     $("#find").oninput=e=>{search=e.target.value;live()};$("#exp").onclick=()=>exportList(found(),filtered()?"spisok":"vse-ucheniki");
     $("#f").onsubmit=async e=>{e.preventDefault();const t=tests.find(x=>x.id===chosen),name=$("#nm").value.trim();if(!t)return picker();if(!name)return;
       check(await db.from("students").insert({code:genCode(),class_name:normClass($("#kl").value),name,test:{title:t.title,questions:t.questions,scale:t.scale}}));$("#nm").value="";load()};
@@ -353,7 +358,7 @@ function filters(){
 function bulk(){
   if(!tests.some(t=>t.id===chosen)){toast("Сначала выберите тест");return picker()}
   const t=tests.find(x=>x.id===chosen);
-  const o=modal(`<h2>Коды на весь класс</h2><p class="mu">Тест: ${esc(t.title)}</p><form novalidate id="bf"><label>Класс<input id="bk" placeholder="например, 7А" maxlength="12" value="${esc(normClass($("#kl").value))}" required></label><label>Имена или шифры, каждый с новой строки<textarea id="bn" placeholder="Иванов Иван&#10;Петрова Анна"></textarea></label><label>Или только количество учеников<input id="bc" type="number" min="1" max="40" inputmode="numeric"></label><p class="row"><button>Создать коды</button><button type="button" class="g" data-close>Отмена</button></p></form>`);
+  const o=modal(`<h2>Коды на весь класс</h2><p class="mu">Тест: ${esc(t.title)}</p><form novalidate id="bf"><label>Класс<input id="bk" placeholder="например, 7А" maxlength="12" required></label><label>Имена или шифры, каждый с новой строки<textarea id="bn" placeholder="Иванов Иван&#10;Петрова Анна"></textarea></label><label>Или только количество учеников<input id="bc" type="number" min="1" max="40" inputmode="numeric"></label><p class="row"><button>Создать коды</button><button type="button" class="g" data-close>Отмена</button></p></form>`);
   let busy=false;
   o.querySelector("#bf").onsubmit=async e=>{e.preventDefault();if(busy)return;
     const k=normClass(o.querySelector("#bk").value),count=Number(o.querySelector("#bc").value);
