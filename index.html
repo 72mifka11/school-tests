@@ -98,7 +98,7 @@ const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ABC="abcdefghjkmnpqrstuvwxyz";
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
-const genCode=()=>{const d=()=>rnd(10),l=()=>ABC[rnd(ABC.length)];return`${d()}${d()}${l()}${d()}${d()}${l()}`};
+const genCode=()=>String(rnd(100000)).padStart(5,"0")+ABC[rnd(ABC.length)].toLowerCase();
 // русские буквы, похожие на латинские
 const fixCode=v=>v.toLowerCase().replace(/\s/g,"").replace(/[авекмнрстух]/g,c=>"abekmhpctyx"["авекмнрстух".indexOf(c)]);
 const time=t=>t?new Date(t).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
@@ -121,8 +121,9 @@ document.addEventListener("invalid",e=>{e.preventDefault();const f=e.target,radi
   if(!box.nextElementSibling?.classList.contains("hint")){const s=document.createElement("span");s.className="hint";s.textContent=text;box.after(s)}
   if(firstBad){firstBad=false;box.scrollIntoView({block:"center",behavior:"smooth"});setTimeout(()=>firstBad=true,100)}},true);
 function clearHint(e){const f=e.target;if(!f.matches?.("input,textarea"))return;f.classList.remove("bad");const box=f.type==="radio"?f.closest(".q"):f;if(box.nextElementSibling?.classList.contains("hint"))box.nextElementSibling.remove()}
+document.addEventListener("submit",e=>{if(!e.target.checkValidity()){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener("input",clearHint);document.addEventListener("change",clearHint);
-function ru(m){return /rate limit|security purposes/i.test(m)?"Слишком много попыток, подождите немного":/password/i.test(m)?"Пароль не подходит, сделайте его сложнее":/email.*invalid|invalid.*email|validate email/i.test(m)?"Проверьте email":/fetch|network/i.test(m)?"Нет связи, проверьте интернет":/students_code_check/.test(m)?"Нужно обновить базу: выполните codes.sql":m}
+function ru(m){return /rate limit|security purposes/i.test(m)?"Слишком много попыток, подождите немного":/password/i.test(m)?"Пароль не подходит, сделайте его сложнее":/email.*invalid|invalid.*email|validate email/i.test(m)?"Проверьте email":/fetch|network/i.test(m)?"Нет связи, проверьте интернет":/students_code_check/.test(m)?"Нужно обновить базу: выполните новый код в Supabase":m}
 
 function toast(t){const d=document.createElement("div");d.textContent=t;$("#toasts").append(d);setTimeout(()=>d.remove(),5000)}
 function check(r){if(r.error){toast("Ошибка: "+ru(r.error.message));throw r.error}return r.data}
@@ -130,9 +131,9 @@ function check(r){if(r.error){toast("Ошибка: "+ru(r.error.message));throw 
 function login(msg=""){
   app.className="";
   app.innerHTML=`${modes()}<h1>Психологические тесты</h1>
-  <form class="card" id="sf"><h2>Я ученик</h2><label>Код от психолога<input id="code" placeholder="например, 61A72V" autocapitalize="off" autocomplete="off" required></label><button>Войти</button></form>
-  <form class="card" id="tf"><h2>Психолог / администратор</h2><label>Email<input id="em" type="email" required></label><label>Пароль<input id="pw" type="password" required></label><button class="g">Войти</button></form>
-  <p class="er">${esc(msg)}</p>`;
+  <form novalidate class="card" id="sf"><h2>Я ученик</h2><label>Код от психолога<input id="code" placeholder="например, 48215K" autocapitalize="off" autocomplete="off" required></label><button>Войти</button></form>
+  <form novalidate class="card" id="tf"><h2>Психолог / администратор</h2><label>Email<input id="em" type="email" required></label><label>Пароль<input id="pw" type="password" required></label><button class="g">Войти</button></form>
+  <p class="er">${esc(msg)}</p><p class="mu">Версия 3</p>`;
   $("#sf").onsubmit=e=>{e.preventDefault();student(fixCode($("#code").value))};
   $("#tf").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("#em").value.trim(),password:$("#pw").value});error?login("Неверный email или пароль"):enter()};
 }
@@ -142,14 +143,21 @@ async function student(code){
   if(error)return login("Ошибка соединения: "+error.message);
   if(!u)return login("Код не найден");
   if(u.status==="done"){app.innerHTML=`${modes()}<div class="card center"><div class="emo">🌿</div><h1>Готово, спасибо!</h1><button id="out">Выйти</button></div>`;$("#out").onclick=()=>login();return}
-  const t=u.test,n=t.questions.length;
-  app.innerHTML=`${modes()}<h1>Привет, ${esc(u.name)}!</h1><form class="card" id="f"><h2>${esc(t.title)}</h2><p class="mu">Отвечай честно: правильных и неправильных ответов нет.</p><div class="bar"><i id="pr" style="width:0"></i></div>
-  ${t.questions.map((q,i)=>`<div class="q"><b>${i+1}. ${esc(q)}</b>${t.scale.map((o,j)=>`<label class="opt"><input type="radio" name="q${i}" value="${j}" required>${esc(o.l)}</label>`).join("")}</div>`).join("")}<p><button>Завершить</button></p></form>`;
-  const f=$("#f");
-  f.onchange=()=>$("#pr").style.width=f.querySelectorAll(":checked").length/n*100+"%";
-  f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector("button");b.disabled=true;
-    const r=await db.rpc("student_submit",{p_code:code,p_answers:t.questions.map((_,i)=>+f.elements["q"+i].value)});
-    if(r.error){b.disabled=false;toast("Не удалось сохранить: "+r.error.message)}else student(code)};
+  const t=u.test,n=t.questions.length,ans=Array(n).fill(null);let k=0,sending=false;
+  const show=()=>{
+    app.innerHTML=`${modes()}<h1>Привет, ${esc(u.name)}!</h1><div class="card"><p class="mu">${esc(t.title)} · вопрос ${k+1} из ${n}</p><div class="bar"><i style="width:${ans.filter(x=>x!==null).length/n*100}%"></i></div>
+    <div class="q"><h2>${esc(t.questions[k])}</h2>${t.scale.map((o,j)=>`<label class="opt"><input type="radio" name="a" value="${j}" ${ans[k]===j?"checked":""}>${esc(o.l)}</label>`).join("")}</div>
+    <p class="er" id="need" hidden>Выбери один из ответов</p><p class="row"><button type="button" class="g" id="back" ${k?"":"disabled"}>Назад</button><span class="grow"></span><button type="button" id="next">${k<n-1?"Далее":"Завершить"}</button></p></div>`;
+    app.querySelectorAll('input[name="a"]').forEach(r=>r.onchange=()=>{ans[k]=+r.value;$("#need").hidden=true});
+    $("#back").onclick=()=>{k--;show()};
+    $("#next").onclick=async()=>{
+      if(ans[k]===null){$("#need").hidden=false;return}
+      if(k<n-1){k++;return show()}
+      if(sending)return;sending=true;$("#next").disabled=true;
+      const r=await db.rpc("student_submit",{p_code:code,p_answers:ans});
+      if(r.error){sending=false;$("#next").disabled=false;toast("Не удалось сохранить: "+ru(r.error.message))}else student(code)};
+  };
+  show();
 }
 
 async function enter(){
@@ -179,7 +187,7 @@ function teacher(){
   if(admin)$("#t3").onclick=()=>{tab="staff";teacher()};
   if(tab==="staff")return staff();
   if(tab==="students"){
-    $("#body").innerHTML=`<div class="cols"><form class="card side" id="f"><h2>Новый ученик</h2><label>Имя или шифр<input id="nm" required></label><label>Тест</label><button type="button" class="field" id="ts"></button><button>Добавить</button><p class="mu">Код создаётся автоматически.</p></form>
+    $("#body").innerHTML=`<div class="cols"><form novalidate class="card side" id="f"><h2>Новый ученик</h2><label>Имя или шифр<input id="nm" required></label><label>Тест</label><button type="button" class="field" id="ts"></button><button>Добавить</button><p class="mu">Код создаётся автоматически.</p></form>
     <div class="card"><h2>Результаты</h2><div id="live"></div></div></div>`;
     $("#f").onsubmit=async e=>{e.preventDefault();const t=tests.find(x=>x.id===chosen),name=$("#nm").value.trim();if(!t)return picker();if(!name)return;
       check(await db.from("students").insert({code:genCode(),name,test:{title:t.title,questions:t.questions,scale:t.scale}}));$("#nm").value="";load()};
@@ -187,7 +195,7 @@ function teacher(){
   }else{
     $("#body").innerHTML=`<div class="card"><div class="row"><h2 class="grow">Готовые тесты</h2><button id="all">Добавить и обновить все</button></div><p class="mu">Простые авторские опросники для первичного наблюдения, не для диагностики.</p><div class="lib" id="lib"></div></div>
     <div class="card"><h2>Мои тесты</h2><div id="mine"></div></div>
-    <form class="card" id="f"><h2>Создать свой тест</h2><label>Название<input id="tt" required></label><label>Вопросы (каждый с новой строки)<textarea id="tq" required></textarea></label><label>Ответы в формате «текст=балл»<textarea id="tsc">${SCALE.map(o=>o.l+"="+o.s).join("\n")}</textarea></label><button>Сохранить</button></form>`;
+    <form novalidate class="card" id="f"><h2>Создать свой тест</h2><label>Название<input id="tt" required></label><label>Вопросы (каждый с новой строки)<textarea id="tq" required></textarea></label><label>Ответы в формате «текст=балл»<textarea id="tsc">${SCALE.map(o=>o.l+"="+o.s).join("\n")}</textarea></label><button>Сохранить</button></form>`;
     $("#all").onclick=()=>addTests(LIB);
     $("#lib").onclick=e=>{const i=e.target.dataset.i;if(i!==undefined)addTests([LIB[i]])};
     $("#mine").onclick=async e=>{const id=e.target.dataset.x;if(id&&await ask("Удалить этот тест?")){check(await db.from("tests").delete().eq("id",id));load()}};
@@ -246,7 +254,7 @@ function report(s){
   <h2>Ответы</h2>${s.answers.map((x,n)=>`<div class="ans">${n+1}. ${esc(x.q)}<br><span class="chip">${esc(x.a)}</span></div>`).join("")}<p><button data-close>Закрыть</button></p>`);
 }
 async function staff(){
-  $("#body").innerHTML=`<form class="card" id="f"><h2>Добавить психолога</h2><p class="mu">Придумайте психологу пароль и передайте лично. Если аккаунт с этим email уже есть, ему вернётся доступ, а пароль останется прежним.</p><label>Email психолога<input id="se" type="email" required></label><label>Пароль (от 8 символов)<input id="sp" type="text" minlength="8" autocomplete="off" required></label><button>Добавить</button></form><div class="card"><h2>Сотрудники</h2><div id="st"></div></div>`;
+  $("#body").innerHTML=`<form novalidate class="card" id="f"><h2>Добавить психолога</h2><p class="mu">Придумайте психологу пароль и передайте лично. Если аккаунт с этим email уже есть, ему вернётся доступ, а пароль останется прежним.</p><label>Email психолога<input id="se" type="email" required></label><label>Пароль (от 8 символов)<input id="sp" type="text" minlength="8" autocomplete="off" required></label><button>Добавить</button></form><div class="card"><h2>Сотрудники</h2><div id="st"></div></div>`;
   const show=async()=>{const l=check(await db.rpc("staff_list"));if($("#st"))$("#st").innerHTML=l.map(x=>`<div class="q row"><span class="grow">${esc(x.email)} <span class="mu">· ${x.is_admin?"администратор":"психолог"}</span></span>${x.is_admin?"":`<button class="g" data-r="${esc(x.user_id)}">Убрать доступ</button>`}</div>`).join("")};
   $("#f").onsubmit=async e=>{e.preventDefault();const form=e.target,email=$("#se").value.trim(),password=$("#sp").value,b=form.querySelector("button");b.disabled=true;
     try{
