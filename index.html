@@ -37,6 +37,9 @@ button.g{background:transparent;color:var(--tx);border-color:var(--bd)}button:di
 .big{font-size:34px;font-weight:700}.center{text-align:center;padding:36px 20px}.emo{font-size:56px;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(0)}}
 button{transition:transform .15s,filter .15s,border-color .2s}button:hover{filter:brightness(1.08)}button:active{transform:scale(.96)}
 .q{animation:in .4s backwards}.opt:active{transform:scale(.98)}.opt:has(:checked){background:var(--bg)}
+@media(max-width:700px){table{min-width:0}table,tbody,tr,td{display:block;width:100%}tr:first-child{display:none}tr{border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:var(--bg)}td{border:0;padding:5px 0}td button{width:100%}.tw{overflow:visible}.sheet{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}.sheet button[data-close]{width:100%}}
+.sheet:before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:var(--bd);margin:-6px auto 14px}
+.ans{background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:8px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><main id="app"><p class="mu">Загрузка…</p></main><div id="toasts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -66,6 +69,22 @@ const MORE=[
 ].map(([title,description,questions])=>({title,description,questions,scale:SCALE}));
 LIB.push(...MORE);
 const GOOD=["Учебная мотивация","Отношения в классе","Настроение и силы","Общение и друзья","Поддержка дома","Самоорганизация"];
+
+const mk=a=>a.split("|").map((l,s)=>({l,s}));
+const FREQ=mk("Никогда|Редко|Часто|Почти всегда"),DAYS=mk("Не бывает|Иногда|Несколько раз в неделю|Почти каждый день"),ME=mk("Это не про меня|Немного про меня|Во многом про меня|Точно про меня"),YES=mk("Нет|Скорее нет|Скорее да|Да"),POW=mk("Совсем нет|Немного|Заметно|Очень сильно"),OFT=mk("Почти никогда|Иногда|Часто|Почти всегда"),USU=mk("Почти никогда|Иногда|Обычно|Всегда");
+[
+["Сон и отдых","Высокий балл: больше трудностей со сном.",DAYS,["Я долго не могу заснуть","Я просыпаюсь ночью","Утром мне тяжело встать","На уроках меня клонит в сон","Я ложусь позже, чем собирался(ась)","После выходных я не чувствую себя отдохнувшим(ей)"]],
+["Внимание на уроках","Высокий балл: труднее удерживать внимание.",OFT,["Я отвлекаюсь во время объяснения","Я пропускаю часть задания","Мне приходится перечитывать текст","Я забываю, что нужно было сделать","Я делаю ошибки из-за спешки","Мне трудно досидеть до конца дела"]],
+["Телефон и интернет","Высокий балл: телефон сильнее мешает делам.",ME,["Я сижу в телефоне дольше, чем планировал(а)","Телефон отвлекает меня от уроков","Без телефона мне неспокойно","Из-за телефона я позже ложусь спать","Мне трудно отложить игру или ленту","Я беру телефон, даже когда не собирался(ась)"]],
+["Привыкание к новой школе","Высокий балл: ученик лучше освоился.",YES,["Я знаю, к кому обратиться за помощью","Мне понятны школьные правила","Я легко нахожу нужные кабинеты","У меня появились знакомые","Мне спокойно на переменах","Я справляюсь с новыми требованиями"]],
+["Выбор профессии","Высокий балл: больше ясности с выбором.",YES,["Я знаю, какие занятия мне интересны","Я понимаю свои сильные стороны","Я узнавал(а) о разных профессиях","Мне есть с кем обсудить выбор","Я знаю, какие предметы мне пригодятся","У меня есть первые планы после школы"]],
+["Выступления перед людьми","Высокий балл: сильнее волнение при выступлении.",POW,["Я волнуюсь, когда нужно выступать","У меня дрожит голос","Я боюсь забыть слова","Меня беспокоит, что подумают слушатели","Мне хочется отказаться от выступления","После выступления я долго думаю об ошибках"]]
+].forEach(([title,description,scale,questions])=>LIB.push({title,description,scale,questions}));
+const OWN={"Школьная тревожность":FREQ,"Стресс и переутомление":DAYS,"Неуверенность в себе":ME,"Учебная мотивация":YES,"Отношения в классе":YES,"Стресс и цифровая усталость":DAYS,"Волнение перед экзаменами":POW,"Настроение и силы":OFT,"Общение и друзья":YES,"Поддержка дома":OFT,"Самоорганизация":USU,"Конфликты и эмоции":ME};
+LIB.forEach(t=>{if(OWN[t.title])t.scale=OWN[t.title]});
+GOOD.push("Привыкание к новой школе","Выбор профессии");
+const same=(a,b)=>a.scale.map(o=>o.l).join()===b.scale.map(o=>o.l).join();
+const stale=t=>tests.some(x=>x.title===t.title&&!same(x,t));
 
 const $=s=>document.querySelector(s),app=$("#app");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -135,7 +154,7 @@ function teacher(){
       check(await db.from("students").insert({code:genCode(),name,test:{title:t.title,questions:t.questions,scale:t.scale}}));$("#nm").value="";load()};
     $("#ts").onclick=picker;options();live();
   }else{
-    $("#body").innerHTML=`<div class="card"><div class="row"><h2 class="grow">Готовые тесты</h2><button id="all">Добавить все</button></div><p class="mu">Простые авторские опросники для первичного наблюдения, не для диагностики.</p><div class="lib" id="lib"></div></div>
+    $("#body").innerHTML=`<div class="card"><div class="row"><h2 class="grow">Готовые тесты</h2><button id="all">Добавить и обновить все</button></div><p class="mu">Простые авторские опросники для первичного наблюдения, не для диагностики.</p><div class="lib" id="lib"></div></div>
     <div class="card"><h2>Мои тесты</h2><div id="mine"></div></div>
     <form class="card" id="f"><h2>Создать свой тест</h2><label>Название<input id="tt" required></label><label>Вопросы (каждый с новой строки)<textarea id="tq" required></textarea></label><label>Ответы в формате «текст=балл»<textarea id="tsc">${SCALE.map(o=>o.l+"="+o.s).join("\n")}</textarea></label><button>Сохранить</button></form>`;
     $("#all").onclick=()=>addTests(LIB);
@@ -148,11 +167,18 @@ function teacher(){
     lists();
   }
 }
+let busy=false;
 async function addTests(list){
-  const add=list.filter(t=>!tests.some(x=>x.title===t.title));
-  if(!add.length)return toast("Уже добавлено");
-  tests=tests.concat(add); // защита от двойного нажатия
-  check(await db.from("tests").insert(add));load();
+  if(busy)return;
+  const todo=list.filter(t=>!tests.some(x=>x.title===t.title)||stale(t));
+  if(!todo.length)return toast("Всё уже добавлено");
+  busy=true;
+  try{
+    const old=tests.filter(x=>todo.some(t=>t.title===x.title));
+    check(await db.from("tests").insert(todo)); // сначала новая версия, потом удаляем старую
+    for(const x of old)check(await db.from("tests").delete().eq("id",x.id));
+    toast("Тесты добавлены");await load();
+  }finally{busy=false}
 }
 function options(){const b=$("#ts");if(!b)return;const t=tests.find(x=>x.id===chosen);b.innerHTML=`<span>${esc(t?t.title:"Выбрать тест")}</span><span>▾</span>`}
 // Рекомендации: [когда результат в норме, средний, требует внимания]
@@ -204,7 +230,7 @@ async function staff(){
 }
 function lists(){
   if(!$("#lib"))return;
-  $("#lib").innerHTML=LIB.map((t,i)=>{const has=tests.some(x=>x.title===t.title);return`<div><b>${esc(t.title)}</b><p class="mu">${esc(t.description)} Вопросов: ${t.questions.length}.</p><button data-i="${i}" ${has?"disabled":""}>${has?"Добавлен":"Добавить"}</button></div>`}).join("");
+  $("#lib").innerHTML=LIB.map((t,i)=>{const has=tests.some(x=>x.title===t.title);return`<div><b>${esc(t.title)}</b><p class="mu">${esc(t.description)} Вопросов: ${t.questions.length}.</p><p class="mu">Ответы: ${t.scale.map(o=>esc(o.l)).join(" · ")}</p><button data-i="${i}" ${has&&!stale(t)?"disabled":""}>${has?stale(t)?"Обновить":"Добавлен":"Добавить"}</button></div>`}).join("");
   $("#mine").innerHTML=tests.map(t=>`<div class="q row"><span class="grow">${esc(t.title)} <span class="mu">· вопросов: ${t.questions.length}</span></span><button class="g" data-x="${esc(t.id)}">Удалить</button></div>`).join("")||'<p class="mu">Пока пусто</p>';
 }
 function live(){
