@@ -38,7 +38,8 @@ button.g{background:transparent;color:var(--tx);border-color:var(--bd)}button:di
 button{transition:transform .15s,filter .15s,border-color .2s}button:hover{filter:brightness(1.08)}button:active{transform:scale(.96)}
 .q{animation:in .4s backwards}.opt:active{transform:scale(.98)}.opt:has(:checked){background:var(--bg)}
 @media(max-width:700px){table{min-width:0}table,tbody,tr,td{display:block;width:100%}tr:first-child{display:none}tr{border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:var(--bg)}td{border:0;padding:5px 0}td button{width:100%}.tw{overflow:visible}.sheet{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}.sheet button[data-close]{width:100%}}
-.sheet:before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:var(--bd);margin:-6px auto 14px}
+.grip{height:30px;margin:-12px 0 4px;display:flex;justify-content:center;align-items:flex-start;padding-top:8px;touch-action:none;cursor:grab}.grip:before{content:"";width:48px;height:5px;border-radius:9px;background:var(--bd)}
+.help{width:34px;padding:6px 0!important;font-weight:700}.top{align-items:center}
 .ans{background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:8px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 code{text-transform:uppercase;font-size:18px;font-weight:700;letter-spacing:2px}
@@ -84,7 +85,7 @@ button.mini{padding:6px 12px;font-size:13px;border-radius:99px}
 </style></head><body><main id="app"><p class="mu">Загрузка…</p></main><div id="toasts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION="Бета 19";
+const VERSION="Бета 20";
 // ===== ВСТАВЬТЕ ДАННЫЕ СВОЕГО ПРОЕКТА SUPABASE =====
 const SUPABASE_URL = "https://lqrjqoknrywfjaqafqxv.supabase.co";
 const SUPABASE_KEY = "sb_publishable_NWLUu0BnE3e4A39lqnJJOg_wOomi8Xp"; // НЕ secret и НЕ service_role!
@@ -213,7 +214,7 @@ document.addEventListener("invalid",e=>{e.preventDefault();const f=e.target,radi
 function clearHint(e){const f=e.target;if(!f.matches?.("input,textarea"))return;f.classList.remove("bad");const box=f.type==="radio"?f.closest(".q"):f;if(box.nextElementSibling?.classList.contains("hint"))box.nextElementSibling.remove()}
 document.addEventListener("submit",e=>{if(!e.target.checkValidity()){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener("input",clearHint);document.addEventListener("change",clearHint);
-function ru(m){return /settings/.test(m)?"Нужно обновить базу: выполните код admin.sql в Supabase":/class_name/.test(m)?"Нужно обновить базу: выполните код для классов в Supabase":/Anonymous|invalid.*email|email.*invalid/i.test(m)&&m.includes(LOGIN_DOMAIN)?"Supabase не принял логин":/talked|note/.test(m)?"Нужно обновить базу: выполните notes.sql":/rate limit|security purposes/i.test(m)?"Слишком много попыток, подождите немного":/password/i.test(m)?"Пароль не подходит, сделайте его сложнее":/email.*invalid|invalid.*email|validate email/i.test(m)?"Проверьте email":/fetch|network/i.test(m)?"Нет связи, проверьте интернет":/students_code_check/.test(m)?"Нужно обновить базу: выполните новый код в Supabase":m}
+function ru(m){return /staff_cleanup|drop_stranger/.test(m)?"Нужно обновить базу: выполните код accounts.sql в Supabase":/settings/.test(m)?"Нужно обновить базу: выполните код admin.sql в Supabase":/class_name/.test(m)?"Нужно обновить базу: выполните код для классов в Supabase":/Anonymous|invalid.*email|email.*invalid/i.test(m)&&m.includes(LOGIN_DOMAIN)?"Supabase не принял логин":/talked|note/.test(m)?"Нужно обновить базу: выполните notes.sql":/rate limit|security purposes/i.test(m)?"Слишком много попыток, подождите немного":/password/i.test(m)?"Пароль не подходит, сделайте его сложнее":/email.*invalid|invalid.*email|validate email/i.test(m)?"Проверьте email":/fetch|network/i.test(m)?"Нет связи, проверьте интернет":/students_code_check/.test(m)?"Нужно обновить базу: выполните новый код в Supabase":m}
 
 function toast(t){const d=document.createElement("div");d.textContent=t;$("#toasts").append(d);setTimeout(()=>d.remove(),5000)}
 function check(r){if(r.error){toast("Ошибка: "+ru(r.error.message));throw r.error}return r.data}
@@ -268,6 +269,7 @@ function labView(){
     if(key==="experiments")labView()};
 }
 const CHANGELOG=[
+["Бета 20","Окна можно закрыть, потянув вниз за полоску сверху или нажав на неё|Кнопка «?» с описанием беты теперь есть у всех психологов|Аккаунты без прав психолога удаляются, войти без прав нельзя"],
 ["Бета 19","Роль «тех. админ» убрана: вкладка «Эксперименты» и кнопка «Что нового» теперь у администратора|Новые тесты, всего 59"],
 ["Бета 18","Вкладка «Эксперименты» с общим переключателем и отдельными функциями|Повторное нажатие на ту же вкладку больше не запускает анимацию|Занятый логин психолога теперь отклоняется, чтобы никто не получил права по чужой регистрации|Кнопка «Что нового»"],
 ["Бета 16 и 15","Вход психолога по логину вместо почты|Заголовок «Пройти тест» на странице входа"],
@@ -278,11 +280,12 @@ const CHANGELOG=[
 ["Бета 8","Поиск учеников, экспорт в Excel, новая фраза после теста"],
 ["Бета 7","Анимации окон, убрана подсветка при нажатии"]];
 function changelog(){
-  modal(`<h2>Что нового</h2>${CHANGELOG.map(([v,l])=>`<div class="ans"><b>${v}</b><ul>${l.split("|").map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}<p><button type="button" class="g" data-close>Закрыть</button></p>`);
+  const[v,now]=CHANGELOG[0],li=l=>`<ul>${l.split("|").map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  modal(`<h2>Что нового</h2><p>Данный сайт является бета-версией. В этой бете (${esc(v)}) добавлено:</p><div class="box">${li(now)}</div><h2>Прошлые беты</h2>${CHANGELOG.slice(1).map(([v,l])=>`<div class="ans"><b>${v}</b>${li(l)}</div>`).join("")}<p><button type="button" class="g" data-close>Закрыть</button></p>`);
 }
 async function enter(){
   const r=await db.rpc("is_teacher");
-  if(r.error||!r.data){await db.auth.signOut();return login("Нет прав психолога")}
+  if(r.error||!r.data){if(!r.error)await db.rpc("drop_stranger");await db.auth.signOut();return login("Нет прав психолога")}
   admin=!!(await db.rpc("is_admin")).data;await refreshRank();tab="students";loaded=false;students=[];teacher();await load();
   channel=db.channel("students").on("postgres_changes",{event:"*",schema:"public",table:"students"},load)
     .subscribe(s=>{online=s==="SUBSCRIBED";if(online)load();else live()});
@@ -301,11 +304,11 @@ async function load(){
 
 function teacher(){
   app.className="wide";
-  app.innerHTML=`${modes()}<div class="row"><h1 class="grow">${admin?"Кабинет администратора":"Кабинет психолога"}</h1><button class="g" id="out">Выйти</button></div>
-  <p class="row"><button id="t1" class="${tab==="students"?"":"g"}">Ученики</button><button id="t2" class="${tab==="tests"?"":"g"}">Тесты</button>${admin?`<button id="t4" class="${tab==="lab"?"":"g"}">Эксперименты</button>`:""}${admin?`<button id="t3" class="${tab==="staff"?"":"g"}">Психологи</button>`:""}</p><div id="body"></div><p class="mu" style="text-align:center">${VERSION}${admin?` · <button type="button" class="g mini" id="log">Что нового</button>`:""}</p>`;
+  app.innerHTML=`<div class="top"><button type="button" class="g mode help" id="log" aria-label="Что нового">?</button>${themeButtons()}</div><div class="row"><h1 class="grow">${admin?"Кабинет администратора":"Кабинет психолога"}</h1><button class="g" id="out">Выйти</button></div>
+  <p class="row"><button id="t1" class="${tab==="students"?"":"g"}">Ученики</button><button id="t2" class="${tab==="tests"?"":"g"}">Тесты</button>${admin?`<button id="t4" class="${tab==="lab"?"":"g"}">Эксперименты</button>`:""}${admin?`<button id="t3" class="${tab==="staff"?"":"g"}">Психологи</button>`:""}</p><div id="body"></div><p class="mu" style="text-align:center">${VERSION}</p>`;
   $("#out").onclick=leave;$("#t1").onclick=()=>{if(tab!=="students"){tab="students";teacher()}};$("#t2").onclick=()=>{if(tab!=="tests"){tab="tests";teacher()}};
   if(admin)$("#t3").onclick=()=>{if(tab!=="staff"){tab="staff";teacher()}};
-  if(admin)$("#log").onclick=changelog;
+  $("#log").onclick=changelog;
   if(admin)$("#t4").onclick=()=>{if(tab!=="lab"){tab="lab";teacher()}};
   if(tab==="staff")return staff();
   if(tab==="lab"&&admin)return labView();
@@ -354,12 +357,20 @@ const ADVICE={
 "Учебная мотивация":["Поддерживать интерес, предлагать задачи повышенной сложности и проекты.","Выяснить, какие предметы интересны, связать учёбу с целями ученика.","Беседа о причинах низкого интереса, проверить трудности в учёбе и отношениях, составить план с учителями и родителями."],
 "Отношения в классе":["Поддерживать участие в общих делах.","Понаблюдать за общением, чаще включать в работу в малых группах.","Индивидуальная беседа, исключить травлю, обсудить с классным руководителем меры включения в коллектив."]};
 function modal(html){
-  const o=document.createElement("div");o.className="ov";o.innerHTML=`<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;document.body.append(o);
-  o.close=()=>{o.classList.add("bye");setTimeout(()=>o.remove(),200)};
+  const o=document.createElement("div");o.className="ov";o.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grip" aria-hidden="true"></div>${html}</div>`;document.body.append(o);
+  const sh=o.firstChild,grip=sh.firstChild;let y0=null,dy=0;
+  o.close=()=>{o.classList.add("bye");o.dispatchEvent(new Event("closed"));setTimeout(()=>o.remove(),200)};
+  grip.addEventListener("pointerdown",e=>{y0=e.clientY;dy=0;grip.setPointerCapture(e.pointerId);sh.style.animation="none";sh.style.transition="none"});
+  grip.addEventListener("pointermove",e=>{if(y0===null)return;dy=Math.max(0,e.clientY-y0);sh.style.transform=`translateY(${dy}px)`;o.style.background=`rgba(0,0,0,${.6*(1-Math.min(dy/400,1))})`});
+  const end=()=>{if(y0===null)return;y0=null;
+    if(dy>90||dy<6){sh.style.transition="transform .2s";sh.style.transform="translateY(110%)";o.close()}
+    else{sh.style.transition="transform .25s";sh.style.transform="";o.style.background=""}};
+  grip.addEventListener("pointerup",end);grip.addEventListener("pointercancel",end);
   o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-close]"))o.close()});return o;
 }
 function ask(title,yes="Удалить"){
   return new Promise(done=>{const o=modal(`<h2>${esc(title)}</h2><p class="row"><button id="yes">${esc(yes)}</button><button class="g" data-close>Отмена</button></p>`);
+    o.addEventListener("closed",()=>done(false));
     o.addEventListener("click",e=>{if(e.target.id==="yes"){done(true);o.close()}else if(e.target===o||e.target.closest("[data-close]"))done(false)})});
 }
 let chosen="";
@@ -462,7 +473,7 @@ function report(s){
     try{check(await db.from("students").update({talked:win.querySelector("#talked").checked,note:win.querySelector("#note").value.trim()}).eq("code",s.code));toast("Отметка сохранена");await load()}finally{btn.disabled=false}};
 }
 async function staff(){
-  $("#body").innerHTML=`<form novalidate class="card" id="f"><h2>Добавить психолога</h2><p class="mu">Придумайте психологу пароль и передайте лично. Логин: от 3 до 30 символов, латинские буквы, цифры, точка, дефис или подчёркивание. Настоящая почта не нужна. Если такой логин уже занят, придётся выбрать другой.</p><label>Логин психолога<input id="se" autocapitalize="off" autocomplete="off" required></label><label>Пароль (от 8 символов)<input id="sp" type="text" minlength="8" autocomplete="off" required></label><button>Добавить</button></form><div class="card"><h2>Сотрудники</h2><div id="st"></div></div>`;
+  $("#body").innerHTML=`<form novalidate class="card" id="f"><h2>Добавить психолога</h2><p class="mu">Придумайте психологу пароль и передайте лично. Логин: от 3 до 30 символов, латинские буквы, цифры, точка, дефис или подчёркивание. Настоящая почта не нужна. Если такой логин уже занят, придётся выбрать другой.</p><label>Логин психолога<input id="se" autocapitalize="off" autocomplete="off" required></label><label>Пароль (от 8 символов)<input id="sp" type="text" minlength="8" autocomplete="off" required></label><button>Добавить</button></form><div class="card"><h2>Сотрудники</h2><div id="st"></div></div><div class="card"><h2>Аккаунты без прав</h2><p class="mu">Войти без прав психолога нельзя, а такие аккаунты удаляются при попытке входа. Здесь можно удалить остальные сразу.</p><button type="button" class="g" id="clean">Проверить и удалить</button></div>`;
   const show=async()=>{const l=check(await db.rpc("staff_list"));if($("#st"))$("#st").innerHTML=l.map(x=>`<div class="q row"><span class="grow">${esc(shortName(x.email))} <span class="mu">· ${x.is_admin?"администратор":"психолог"}</span></span>${x.is_admin?"":`<button class="g mini" data-r="${esc(x.user_id)}">Убрать доступ</button>`}</div>`).join("")};
   $("#f").onsubmit=async e=>{e.preventDefault();const form=e.target,login=$("#se").value.trim().toLowerCase(),password=$("#sp").value,b=form.querySelector("button");b.disabled=true;
     if(!/^[a-z0-9._-]{3,30}$/.test(login)){b.disabled=false;return toast("Логин: 3–30 символов, только латинские буквы, цифры, точка, дефис или _")}
@@ -475,6 +486,11 @@ async function staff(){
       if(exists)return toast("Такой логин уже занят, выберите другой");
       if(r.error)return toast("Не удалось создать: "+ru(r.error.message));
       check(await db.rpc("staff_add",{p_email:email}));form.reset();toast("Психолог добавлен");show();
+    }finally{b.disabled=false}};
+  $("#clean").onclick=async e=>{const b=e.target;b.disabled=true;
+    try{const n=check(await db.rpc("staff_cleanup",{p_do:false}));
+      if(!n)return toast("Лишних аккаунтов нет");
+      if(await ask(`Удалить аккаунты без прав: ${n}? Отменить это нельзя.`)){const d=check(await db.rpc("staff_cleanup",{p_do:true}));toast(`Удалено аккаунтов: ${d}`)}
     }finally{b.disabled=false}};
   $("#st").onclick=async e=>{const id=e.target.dataset.r;if(id&&await ask("Убрать доступ у психолога?","Убрать")){check(await db.rpc("staff_remove",{p_id:id}));show()}};
   show();
