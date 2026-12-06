@@ -76,10 +76,15 @@ button:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
 .lvl.z0{--c:#2f9e62;border-color:var(--c);background:rgba(47,158,98,.14)}.lvl.z1{--c:#d69a12;border-color:var(--c);background:rgba(214,154,18,.16)}.lvl.z2{--c:#d64545;border-color:var(--c);background:rgba(214,69,69,.16)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.chips button{padding:7px 14px;border-radius:99px;font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.grid.five{grid-template-columns:repeat(3,1fr)}.grid button{padding:13px 0;font-size:17px}
+.tgl{width:52px;height:30px;border-radius:99px;background:var(--bd);position:relative;flex:none;cursor:pointer;transition:background .25s}
+.tgl:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .25s}
+.tgl.on{background:var(--ac)}.tgl.on:after{transform:translateX(22px)}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--bd)}.setrow:last-of-type{border:0}
+button.mini{padding:6px 12px;font-size:13px;border-radius:99px}
 </style></head><body><main id="app"><p class="mu">Загрузка…</p></main><div id="toasts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION="Бета 16";
+const VERSION="Бета 18";
 // ===== ВСТАВЬТЕ ДАННЫЕ СВОЕГО ПРОЕКТА SUPABASE =====
 const SUPABASE_URL = "https://lqrjqoknrywfjaqafqxv.supabase.co";
 const SUPABASE_KEY = "sb_publishable_NWLUu0BnE3e4A39lqnJJOg_wOomi8Xp"; // НЕ secret и НЕ service_role!
@@ -145,6 +150,16 @@ LIB.push({title:"Нагрузка и свободное время",description:
 LIB.push({title:"Обиды в школе: подробный опрос",description:"Высокий балл: неприятные ситуации бывают чаще.",scale:FREQ,questions:["Меня обзывают", "Надо мной обидно смеются", "Мои вещи портят или прячут", "Меня толкают или бьют", "Обо мне распускают слухи", "Меня намеренно не принимают в общие дела", "Мне угрожают", "Мне пишут обидное в сети", "Я боюсь оставаться на перемене", "Я избегаю некоторых мест в школе", "Мне не хочется идти в школу из-за других ребят", "Я боюсь рассказать об обидах", "Я видел(а), как обижают других", "Мне кажется, что никто не заступится"]});
 LIB.push({title:"Будущее и цели: подробный опрос",description:"Высокий балл: целей и ясности больше.",scale:YES,questions:["У меня есть цель на этот год", "Я знаю первый шаг к ней", "Я понимаю свои интересы", "Я знаю свои сильные стороны", "Я вижу, чему мне нужно научиться", "Я пробую новые занятия", "Я узнаю о профессиях", "Мне есть с кем обсудить планы", "Взрослые уважают мои интересы", "Я могу изменить план, если нужно", "Неудачи не отменяют мои цели", "Я замечаю свой прогресс", "Я с надеждой думаю о будущем"]});
 GOOD.push("Настрой на учебную неделю","Работа в команде","Будущее и цели: подробный опрос");
+LIB.push({title:"Утренний настрой",description:"Высокий балл: утро начинается спокойнее.",scale:YES,questions:["Утром я просыпаюсь без тревоги", "Мне хватает времени собраться", "Я иду в школу спокойно", "У меня есть энергия на первые уроки", "Я успеваю позавтракать", "Я жду чего-то хорошего в этот день"]});
+LIB.push({title:"Движение и отдых",description:"Высокий балл: больше движения и восстановления.",scale:OFT,questions:["Я бываю на свежем воздухе", "Я двигаюсь, а не только сижу", "Я отдыхаю без экрана", "Я высыпаюсь", "Я делаю перерывы между делами", "У меня есть время на игры или прогулки"]});
+LIB.push({title:"Забота о себе",description:"Высокий балл: ученик чаще заботится о себе.",scale:USU,questions:["Я стараюсь вовремя ложиться спать", "Я пью воду и ем регулярно", "Я замечаю, когда устал(а)", "Я говорю, если мне плохо", "Я нахожу занятие, которое меня успокаивает", "Я не ругаю себя за небольшие неудачи"]});
+LIB.push({title:"Стрессоустойчивость",description:"Высокий балл: справляться с трудностями легче.",scale:USU,questions:["Я пробую успокоиться, если взволнован(а)", "Я могу сделать паузу, прежде чем отвечать", "Я разбиваю трудное дело на шаги", "Я прошу помощи, когда это нужно", "Я помню, что трудные периоды проходят", "Я умею переключаться на приятное", "Я не накручиваю себя по мелочам", "Я стараюсь заметить, что у меня получилось", "Я обсуждаю проблему, а не молчу о ней", "После трудного дня я могу восстановиться"]});
+LIB.push({title:"Эмпатия и забота о других",description:"Высокий балл: больше внимания к другим.",scale:OFT,questions:["Я замечаю, когда одноклассник расстроен", "Я могу выслушать товарища", "Я предлагаю помощь", "Мне важно, чтобы всем было комфортно", "Я стараюсь понять чужую точку зрения", "Я не смеюсь над чужими ошибками", "Я поддерживаю тех, кому трудно", "Я говорю добрые слова", "Я не оставляю товарища одного в беде", "Мне приятно, когда другим хорошо"]});
+LIB.push({title:"Принятие себя",description:"Высокий балл: ученик лучше принимает себя.",scale:YES,questions:["Я принимаю себя таким(ой), какой(ая) есть", "Я могу назвать то, что мне в себе нравится", "Я не сравниваю себя с другими всё время", "Я могу сказать себе добрые слова", "Мои ошибки не делают меня плохим(ой)", "Я позволяю себе отдыхать", "Я не стыжусь своих чувств", "Я знаю, что у меня есть сильные стороны", "Я не боюсь быть собой", "Я уважаю свои границы"]});
+LIB.push({title:"Эмоциональное благополучие: подробный опрос",description:"Высокий балл: ученик чаще чувствует себя хорошо.",scale:OFT,questions:["Я чувствую радость", "Я чувствую спокойствие", "Мне хочется заниматься интересными делами", "Я могу посмеяться", "Я чувствую себя нужным(ой)", "Я чувствую, что меня понимают", "Я могу справиться с трудностями", "Я с интересом думаю о завтрашнем дне", "Я чувствую в себе силы", "Я доволен(льна) своими отношениями с близкими", "Я могу расслабиться", "Мне нравится, как проходит моя неделя", "Я доверяю хотя бы одному взрослому", "Я часто чувствую благодарность", "Я просыпаюсь с хорошим настроением"]});
+LIB.push({title:"Школьная среда: подробный опрос",description:"Высокий балл: школа воспринимается безопаснее и комфортнее.",scale:YES,questions:["В школе мне спокойно", "В классе чисто и удобно", "Расписание мне подходит", "На переменах мне комфортно", "В столовой я чувствую себя спокойно", "Мне понятны правила школы", "Учителя относятся ко мне уважительно", "Я знаю, к кому обратиться за помощью", "Мне не страшно ходить по школе", "Мои вещи в безопасности", "В школе есть место, где можно отдохнуть", "Меня слышат, когда я говорю о проблеме", "Конфликты решаются справедливо", "Я чувствую себя частью школы"]});
+LIB.push({title:"Тревожность: подробный опрос",description:"Высокий балл: больше проявлений тревожности.",scale:FREQ,questions:["Я переживаю заранее", "Мне трудно успокоиться", "Я напряжён(а) без причины", "Мне кажется, что я могу что-то сделать неправильно", "Я вздрагиваю от неожиданных звуков", "У меня потеют ладони", "У меня учащается сердцебиение", "Мне трудно думать, когда я волнуюсь", "Я часто проверяю, всё ли в порядке", "Я избегаю новых мест и людей", "Я боюсь опозориться", "Я не могу заснуть из-за мыслей", "Я боюсь заболеть или что-то случится с близкими", "Мне трудно отвечать при всех", "Я чувствую страх, но не знаю почему"]});
+GOOD.push("Утренний настрой","Движение и отдых","Забота о себе","Стрессоустойчивость","Эмпатия и забота о других","Принятие себя","Эмоциональное благополучие: подробный опрос","Школьная среда: подробный опрос");
 const GROUPS=[["Быстрые тесты","до 7 вопросов",n=>n<=7],["Средние тесты","8–12 вопросов",n=>n>7&&n<=12],["Углублённые тесты","от 13 вопросов",n=>n>12]];
 const opened=new Set();
 const grouped=(list,item)=>GROUPS.map(([name,about,fit],g)=>{const l=list.filter(t=>fit(t.questions.length));return l.length?`<details class="sub" data-g="${g}" ${opened.has(g)?"open":""}><summary><span>${name} <span class="mu">(${l.length}) · ${about}</span></span></summary><div class="lib inner">${l.map(item).join("")}</div></details>`:""}).join("");
@@ -160,7 +175,7 @@ const genCode=()=>String(rnd(100000)).padStart(5,"0")+ABC[rnd(ABC.length)].toLow
 // русские буквы, похожие на латинские
 const fixCode=v=>v.toLowerCase().replace(/\s/g,"").replace(/[авекмнрстух]/g,c=>"abekmhpctyx"["авекмнрстух".indexOf(c)]);
 const time=t=>t?new Date(t).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
-let admin=false,db,tests=[],students=[],tab="students",open=null,channel=null,timer=null,loaded=false,changed=new Set(),updated="",online=false;
+let admin=false,tech=false,flags={},db,tests=[],students=[],tab="students",open=null,channel=null,timer=null,loaded=false,changed=new Set(),updated="",online=false;
 
 // оформление: светлая или тёмная тема
 let mode="";
@@ -188,7 +203,7 @@ document.addEventListener("invalid",e=>{e.preventDefault();const f=e.target,radi
 function clearHint(e){const f=e.target;if(!f.matches?.("input,textarea"))return;f.classList.remove("bad");const box=f.type==="radio"?f.closest(".q"):f;if(box.nextElementSibling?.classList.contains("hint"))box.nextElementSibling.remove()}
 document.addEventListener("submit",e=>{if(!e.target.checkValidity()){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener("input",clearHint);document.addEventListener("change",clearHint);
-function ru(m){return /class_name/.test(m)?"Нужно обновить базу: выполните код для классов в Supabase":/Anonymous|invalid.*email|email.*invalid/i.test(m)&&m.includes(LOGIN_DOMAIN)?"Supabase не принял логин":/talked|note/.test(m)?"Нужно обновить базу: выполните notes.sql":/rate limit|security purposes/i.test(m)?"Слишком много попыток, подождите немного":/password/i.test(m)?"Пароль не подходит, сделайте его сложнее":/email.*invalid|invalid.*email|validate email/i.test(m)?"Проверьте email":/fetch|network/i.test(m)?"Нет связи, проверьте интернет":/students_code_check/.test(m)?"Нужно обновить базу: выполните новый код в Supabase":m}
+function ru(m){return /is_tech|settings|staff_set_tech/.test(m)?"Нужно обновить базу: выполните код tech.sql в Supabase":/class_name/.test(m)?"Нужно обновить базу: выполните код для классов в Supabase":/Anonymous|invalid.*email|email.*invalid/i.test(m)&&m.includes(LOGIN_DOMAIN)?"Supabase не принял логин":/talked|note/.test(m)?"Нужно обновить базу: выполните notes.sql":/rate limit|security purposes/i.test(m)?"Слишком много попыток, подождите немного":/password/i.test(m)?"Пароль не подходит, сделайте его сложнее":/email.*invalid|invalid.*email|validate email/i.test(m)?"Проверьте email":/fetch|network/i.test(m)?"Нет связи, проверьте интернет":/students_code_check/.test(m)?"Нужно обновить базу: выполните новый код в Supabase":m}
 
 function toast(t){const d=document.createElement("div");d.textContent=t;$("#toasts").append(d);setTimeout(()=>d.remove(),5000)}
 function check(r){if(r.error){toast("Ошибка: "+ru(r.error.message));throw r.error}return r.data}
@@ -226,10 +241,39 @@ async function student(code){
   show();
 }
 
+async function refreshRank(){
+  tech=!!(await db.rpc("is_tech")).data;
+  flags={};const r=await db.from("settings").select("*");
+  (r.data||[]).forEach(x=>flags[x.key]=x.value===true);
+}
+const LAB=[["bulk","Коды на весь класс","Кнопка в форме «Новый ученик»: сразу создаёт коды для целого класса."]];
+const labOn=id=>flags.experiments===true&&flags[id]===true;
+async function setFlag(key,val){flags[key]=val;check(await db.from("settings").upsert({key,value:val}))}
+function labView(){
+  const on=flags.experiments===true;
+  $("#body").innerHTML=`<div class="card"><div class="setrow"><span><b>Экспериментальные функции</b><br><span class="mu">Действует для всех психологов. Могут работать нестабильно, сначала проверьте на пробных данных.</span></span><span class="tgl ${on?"on":""}" role="switch" aria-checked="${on}" tabindex="0" data-flag="experiments"></span></div></div>
+  ${on?`<div class="card"><h2>Доступные функции</h2>${LAB.map(([id,t,d])=>`<div class="setrow"><span><b>${t}</b><br><span class="mu">${d}</span></span><span class="tgl ${flags[id]?"on":""}" role="switch" aria-checked="${!!flags[id]}" tabindex="0" data-flag="${id}"></span></div>`).join("")}<p class="mu">Изменения видны другим психологам после их следующего входа.</p></div>`:""}`;
+  $("#body").onclick=$("#body").onkeydown=async e=>{const t=e.target.closest("[data-flag]");if(!t||(e.type==="keydown"&&e.key!==" "&&e.key!=="Enter"))return;e.preventDefault();
+    const key=t.dataset.flag,val=!flags[key];t.classList.toggle("on",val);
+    try{await setFlag(key,val)}catch(x){flags[key]=!val;t.classList.toggle("on",!val);return}
+    if(key==="experiments")labView()};
+}
+const CHANGELOG=[
+["Бета 18","Технический администратор: его назначает администратор во вкладке «Психологи»|Вкладка «Эксперименты» с общим переключателем и отдельными функциями|Повторное нажатие на ту же вкладку больше не запускает анимацию|Занятый логин психолога теперь отклоняется, чтобы никто не получил права по чужой регистрации|Новые тесты, всего 50|Кнопка «Что нового»"],
+["Бета 16 и 15","Вход психолога по логину вместо почты|Заголовок «Пройти тест» на странице входа"],
+["Бета 14 и 13","Выбор класса кнопками: 1–11 и буквы А, Б, В"],
+["Бета 12","Вкладка «Эксперименты», коды на весь класс"],
+["Бета 11 и 10","Классы, фильтр по классам, версия в кабинете, новые тесты"],
+["Бета 9","Цветной уровень в окне «Подробно»"],
+["Бета 8","Поиск учеников, экспорт в Excel, новая фраза после теста"],
+["Бета 7","Анимации окон, убрана подсветка при нажатии"]];
+function changelog(){
+  modal(`<h2>Что нового</h2>${CHANGELOG.map(([v,l])=>`<div class="ans"><b>${v}</b><ul>${l.split("|").map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}<p><button type="button" class="g" data-close>Закрыть</button></p>`);
+}
 async function enter(){
   const r=await db.rpc("is_teacher");
   if(r.error||!r.data){await db.auth.signOut();return login("Нет прав психолога")}
-  admin=!!(await db.rpc("is_admin")).data;tab="students";loaded=false;students=[];teacher();await load();
+  admin=!!(await db.rpc("is_admin")).data;await refreshRank();tab="students";loaded=false;students=[];teacher();await load();
   channel=db.channel("students").on("postgres_changes",{event:"*",schema:"public",table:"students"},load)
     .subscribe(s=>{online=s==="SUBSCRIBED";if(online)load();else live()});
   timer=setInterval(load,30000); // подстраховка при обрыве связи
@@ -248,22 +292,21 @@ async function load(){
 function teacher(){
   app.className="wide";
   app.innerHTML=`${modes()}<div class="row"><h1 class="grow">${admin?"Кабинет администратора":"Кабинет психолога"}</h1><button class="g" id="out">Выйти</button></div>
-  <p class="row"><button id="t1" class="${tab==="students"?"":"g"}">Ученики</button><button id="t2" class="${tab==="tests"?"":"g"}">Тесты</button><button id="t4" class="${tab==="lab"?"":"g"}">Эксперименты</button>${admin?`<button id="t3" class="${tab==="staff"?"":"g"}">Психологи</button>`:""}</p><div id="body"></div><p class="mu" style="text-align:center">${VERSION}</p>`;
-  $("#out").onclick=leave;$("#t1").onclick=()=>{tab="students";teacher()};$("#t2").onclick=()=>{tab="tests";teacher()};
-  if(admin)$("#t3").onclick=()=>{tab="staff";teacher()};
-  $("#t4").onclick=()=>{tab="lab";teacher()};
+  <p class="row"><button id="t1" class="${tab==="students"?"":"g"}">Ученики</button><button id="t2" class="${tab==="tests"?"":"g"}">Тесты</button>${tech?`<button id="t4" class="${tab==="lab"?"":"g"}">Эксперименты</button>`:""}${admin?`<button id="t3" class="${tab==="staff"?"":"g"}">Психологи</button>`:""}</p><div id="body"></div><p class="mu" style="text-align:center">${VERSION}${tech?` · <button type="button" class="g mini" id="log">Что нового</button>`:""}</p>`;
+  $("#out").onclick=leave;$("#t1").onclick=()=>{if(tab!=="students"){tab="students";teacher()}};$("#t2").onclick=()=>{if(tab!=="tests"){tab="tests";teacher()}};
+  if(admin)$("#t3").onclick=()=>{if(tab!=="staff"){tab="staff";teacher()}};
+  if(tech)$("#log").onclick=changelog;
+  if(tech)$("#t4").onclick=()=>{if(tab!=="lab"){tab="lab";teacher()}};
   if(tab==="staff")return staff();
-  if(tab==="lab"){
-    $("#body").innerHTML=`<div class="card"><h2>Коды на весь класс</h2><p class="mu">Экспериментальная функция: сначала проверьте на пробном классе. Созданные ученики появятся во вкладке «Ученики».</p><label>Тест</label><button type="button" class="field" id="ts"></button><button type="button" id="bulk">Создать коды</button></div>`;
-    $("#ts").onclick=picker;$("#bulk").onclick=bulk;options();return;
-  }
+  if(tab==="lab"&&tech)return labView();
   if(tab==="students"){
-    $("#body").innerHTML=`<div class="cols"><form novalidate class="card side" id="f"><h2>Новый ученик</h2><label>Имя или шифр<input id="nm" required></label><label>Класс</label>${classField("kl")}<label>Тест</label><button type="button" class="field" id="ts"></button><button>Добавить</button><p class="mu">Код создаётся автоматически.</p></form>
+    $("#body").innerHTML=`<div class="cols"><form novalidate class="card side" id="f"><h2>Новый ученик</h2><label>Имя или шифр<input id="nm" required></label><label>Класс</label>${classField("kl")}<label>Тест</label><button type="button" class="field" id="ts"></button><button>Добавить</button><p class="mu">Код создаётся автоматически.</p>${labOn("bulk")?`<button type="button" class="g" id="bulk">Коды на весь класс</button>`:""}</form>
     <div class="card"><h2>Результаты</h2><label>Поиск ученика<input id="find" type="search" placeholder="Имя, фамилия или код" autocomplete="off" value="${esc(search)}"></label><p><button type="button" class="g" id="exp">Экспорт всех в Excel</button></p><div id="filters"></div><div id="live"></div></div></div>`;
     $("#filters").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.k!==undefined)klass=b.dataset.k;live()};
     $("#find").oninput=e=>{search=e.target.value;live()};$("#exp").onclick=()=>exportList(found(),filtered()?"spisok":"vse-ucheniki");
     $("#f").onsubmit=async e=>{e.preventDefault();const t=tests.find(x=>x.id===chosen),name=$("#nm").value.trim();if(!t)return picker();if(!name)return;
       check(await db.from("students").insert({code:genCode(),class_name:normClass($("#kl").value),name,test:{title:t.title,questions:t.questions,scale:t.scale}}));$("#nm").value="";load()};
+    if($("#bulk"))$("#bulk").onclick=bulk;
     $("#ts").onclick=picker;options();live();
   }else{
     $("#body").innerHTML=`<details class="card"><summary>Готовые тесты</summary><div class="inner"><button id="all">Добавить и обновить все</button><p class="mu">Простые авторские опросники для первичного наблюдения, не для диагностики.</p><div id="lib"></div></div></details>
@@ -409,19 +452,25 @@ function report(s){
     try{check(await db.from("students").update({talked:win.querySelector("#talked").checked,note:win.querySelector("#note").value.trim()}).eq("code",s.code));toast("Отметка сохранена");await load()}finally{btn.disabled=false}};
 }
 async function staff(){
-  $("#body").innerHTML=`<form novalidate class="card" id="f"><h2>Добавить психолога</h2><p class="mu">Придумайте психологу пароль и передайте лично. Логин: от 3 до 30 символов, латинские буквы, цифры, точка, дефис или подчёркивание. Настоящая почта не нужна. Если такой логин уже есть, ему вернётся доступ, а пароль останется прежним.</p><label>Логин психолога<input id="se" autocapitalize="off" autocomplete="off" placeholder="например, ivanova" required></label><label>Пароль (от 8 символов)<input id="sp" type="text" minlength="8" autocomplete="off" required></label><button>Добавить</button></form><div class="card"><h2>Сотрудники</h2><div id="st"></div></div>`;
-  const show=async()=>{const l=check(await db.rpc("staff_list"));if($("#st"))$("#st").innerHTML=l.map(x=>`<div class="q row"><span class="grow">${esc(shortName(x.email))} <span class="mu">· ${x.is_admin?"администратор":"психолог"}</span></span>${x.is_admin?"":`<button class="g" data-r="${esc(x.user_id)}">Убрать доступ</button>`}</div>`).join("")};
+  $("#body").innerHTML=`<form novalidate class="card" id="f"><h2>Добавить психолога</h2><p class="mu">Придумайте психологу пароль и передайте лично. Логин: от 3 до 30 символов, латинские буквы, цифры, точка, дефис или подчёркивание. Настоящая почта не нужна. Если такой логин уже занят, придётся выбрать другой.</p><label>Логин психолога<input id="se" autocapitalize="off" autocomplete="off" required></label><label>Пароль (от 8 символов)<input id="sp" type="text" minlength="8" autocomplete="off" required></label><button>Добавить</button></form><div class="card"><h2>Сотрудники</h2><div id="st"></div></div>`;
+  const show=async()=>{const l=check(await db.rpc("staff_list"));if($("#st"))$("#st").innerHTML=l.map(x=>`<div class="q row"><span class="grow">${esc(shortName(x.email))} <span class="mu">· ${x.is_admin?"администратор":"психолог"}${x.is_tech?" · тех. админ":""}</span></span><button class="g mini" data-t="${esc(x.user_id)}" data-on="${x.is_tech?0:1}">${x.is_tech?"Снять тех. роль":"Сделать тех. админом"}</button>${x.is_admin?"":`<button class="g mini" data-r="${esc(x.user_id)}">Убрать доступ</button>`}</div>`).join("")};
   $("#f").onsubmit=async e=>{e.preventDefault();const form=e.target,login=$("#se").value.trim().toLowerCase(),password=$("#sp").value,b=form.querySelector("button");b.disabled=true;
     if(!/^[a-z0-9._-]{3,30}$/.test(login)){b.disabled=false;return toast("Логин: 3–30 символов, только латинские буквы, цифры, точка, дефис или _")}
     const email=toEmail(login);
     try{
       // отдельное подключение, чтобы администратор не вышел из своего аккаунта
       const tmp=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"new-staff"}});
-      const r=await tmp.auth.signUp({email,password}),old=r.error&&/already/i.test(r.error.message);
-      if(r.error&&!old)return toast("Не удалось создать: "+ru(r.error.message));
-      check(await db.rpc("staff_add",{p_email:email}));form.reset();toast(old?"Доступ выдан, пароль прежний":"Психолог добавлен");show();
+      const r=await tmp.auth.signUp({email,password});
+      const exists=(r.error&&/already|registered/i.test(r.error.message))||(r.data?.user?.identities&&r.data.user.identities.length===0);
+      if(exists)return toast("Такой логин уже занят, выберите другой");
+      if(r.error)return toast("Не удалось создать: "+ru(r.error.message));
+      check(await db.rpc("staff_add",{p_email:email}));form.reset();toast("Психолог добавлен");show();
     }finally{b.disabled=false}};
-  $("#st").onclick=async e=>{const id=e.target.dataset.r;if(id&&await ask("Убрать доступ у психолога?","Убрать")){check(await db.rpc("staff_remove",{p_id:id}));show()}};
+  $("#st").onclick=async e=>{const t=e.target.dataset.t;
+    if(t){const on=e.target.dataset.on==="1";if(!on&&!await ask("Снять технические права?","Снять"))return;
+      check(await db.rpc("staff_set_tech",{p_id:t,p_on:on}));const was=tech;await refreshRank();
+      if(was!==tech){if(!tech&&tab==="lab")tab="staff";return teacher()}return show()}
+    const id=e.target.dataset.r;if(id&&await ask("Убрать доступ у психолога?","Убрать")){check(await db.rpc("staff_remove",{p_id:id}));show()}};
   show();
 }
 function lists(){
