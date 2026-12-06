@@ -79,7 +79,7 @@ button:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
 </style></head><body><main id="app"><p class="mu">Загрузка…</p></main><div id="toasts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION="Бета 14";
+const VERSION="Бета 16";
 // ===== ВСТАВЬТЕ ДАННЫЕ СВОЕГО ПРОЕКТА SUPABASE =====
 const SUPABASE_URL = "https://lqrjqoknrywfjaqafqxv.supabase.co";
 const SUPABASE_KEY = "sb_publishable_NWLUu0BnE3e4A39lqnJJOg_wOomi8Xp"; // НЕ secret и НЕ service_role!
@@ -188,7 +188,7 @@ document.addEventListener("invalid",e=>{e.preventDefault();const f=e.target,radi
 function clearHint(e){const f=e.target;if(!f.matches?.("input,textarea"))return;f.classList.remove("bad");const box=f.type==="radio"?f.closest(".q"):f;if(box.nextElementSibling?.classList.contains("hint"))box.nextElementSibling.remove()}
 document.addEventListener("submit",e=>{if(!e.target.checkValidity()){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener("input",clearHint);document.addEventListener("change",clearHint);
-function ru(m){return /class_name/.test(m)?"Нужно обновить базу: выполните код для классов в Supabase":/talked|note/.test(m)?"Нужно обновить базу: выполните notes.sql":/rate limit|security purposes/i.test(m)?"Слишком много попыток, подождите немного":/password/i.test(m)?"Пароль не подходит, сделайте его сложнее":/email.*invalid|invalid.*email|validate email/i.test(m)?"Проверьте email":/fetch|network/i.test(m)?"Нет связи, проверьте интернет":/students_code_check/.test(m)?"Нужно обновить базу: выполните новый код в Supabase":m}
+function ru(m){return /class_name/.test(m)?"Нужно обновить базу: выполните код для классов в Supabase":/Anonymous|invalid.*email|email.*invalid/i.test(m)&&m.includes(LOGIN_DOMAIN)?"Supabase не принял логин":/talked|note/.test(m)?"Нужно обновить базу: выполните notes.sql":/rate limit|security purposes/i.test(m)?"Слишком много попыток, подождите немного":/password/i.test(m)?"Пароль не подходит, сделайте его сложнее":/email.*invalid|invalid.*email|validate email/i.test(m)?"Проверьте email":/fetch|network/i.test(m)?"Нет связи, проверьте интернет":/students_code_check/.test(m)?"Нужно обновить базу: выполните новый код в Supabase":m}
 
 function toast(t){const d=document.createElement("div");d.textContent=t;$("#toasts").append(d);setTimeout(()=>d.remove(),5000)}
 function check(r){if(r.error){toast("Ошибка: "+ru(r.error.message));throw r.error}return r.data}
@@ -196,11 +196,11 @@ function check(r){if(r.error){toast("Ошибка: "+ru(r.error.message));throw 
 function login(msg=""){
   app.className="";
   app.innerHTML=`${modes()}<h1>Психологические тесты</h1>
-  <form novalidate class="card" id="sf"><h2>Я ученик</h2><label>Код от психолога<input id="code" placeholder="например, 48215K" autocapitalize="off" autocomplete="off" required></label><button>Войти</button></form>
-  <form novalidate class="card" id="tf"><h2>Психолог / администратор</h2><label>Email<input id="em" type="email" required></label><label>Пароль<input id="pw" type="password" required></label><button class="g">Войти</button></form>
+  <form novalidate class="card" id="sf"><h2>Пройти тест</h2><label>Код от психолога<input id="code" placeholder="например, 48215K" autocapitalize="off" autocomplete="off" required></label><button>Войти</button></form>
+  <form novalidate class="card" id="tf"><h2>Психолог / администратор</h2><label>Логин<input id="em" autocapitalize="off" autocomplete="username" required></label><label>Пароль<input id="pw" type="password" required></label><button class="g">Войти</button></form>
   <p class="er">${esc(msg)}</p><p class="mu">${VERSION}</p>`;
   $("#sf").onsubmit=e=>{e.preventDefault();student(fixCode($("#code").value))};
-  $("#tf").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("#em").value.trim(),password:$("#pw").value});error?login("Неверный email или пароль"):enter()};
+  $("#tf").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:toEmail($("#em").value),password:$("#pw").value});error?login("Неверный логин или пароль"):enter()};
 }
 
 async function student(code){
@@ -356,6 +356,10 @@ function filters(){
   if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}
   $("#exp").textContent=filtered()?`Экспорт показанных в Excel (${found().length})`:"Экспорт всех в Excel";
 }
+// логин превращается в служебный адрес; настоящая почта не нужна
+const LOGIN_DOMAIN="example.com";
+const toEmail=v=>{v=String(v).trim().toLowerCase();return v.includes("@")?v:v+"@"+LOGIN_DOMAIN};
+const shortName=e=>String(e).endsWith("@"+LOGIN_DOMAIN)?e.slice(0,-LOGIN_DOMAIN.length-1):e;
 const classField=id=>`<input type="hidden" id="${id}"><button type="button" class="field cls" data-for="${id}"><span>Выбрать класс</span><span>▾</span></button>`;
 document.addEventListener("click",e=>{const f=e.target.closest(".cls");if(!f)return;
   const input=document.getElementById(f.dataset.for),old=input.value.match(/^([1-9]|1[01])([АБВ])$/);let num=old?old[1]:"",let_=old?old[2]:"";
@@ -405,9 +409,11 @@ function report(s){
     try{check(await db.from("students").update({talked:win.querySelector("#talked").checked,note:win.querySelector("#note").value.trim()}).eq("code",s.code));toast("Отметка сохранена");await load()}finally{btn.disabled=false}};
 }
 async function staff(){
-  $("#body").innerHTML=`<form novalidate class="card" id="f"><h2>Добавить психолога</h2><p class="mu">Придумайте психологу пароль и передайте лично. Если аккаунт с этим email уже есть, ему вернётся доступ, а пароль останется прежним.</p><label>Email психолога<input id="se" type="email" required></label><label>Пароль (от 8 символов)<input id="sp" type="text" minlength="8" autocomplete="off" required></label><button>Добавить</button></form><div class="card"><h2>Сотрудники</h2><div id="st"></div></div>`;
-  const show=async()=>{const l=check(await db.rpc("staff_list"));if($("#st"))$("#st").innerHTML=l.map(x=>`<div class="q row"><span class="grow">${esc(x.email)} <span class="mu">· ${x.is_admin?"администратор":"психолог"}</span></span>${x.is_admin?"":`<button class="g" data-r="${esc(x.user_id)}">Убрать доступ</button>`}</div>`).join("")};
-  $("#f").onsubmit=async e=>{e.preventDefault();const form=e.target,email=$("#se").value.trim(),password=$("#sp").value,b=form.querySelector("button");b.disabled=true;
+  $("#body").innerHTML=`<form novalidate class="card" id="f"><h2>Добавить психолога</h2><p class="mu">Придумайте психологу пароль и передайте лично. Логин: от 3 до 30 символов, латинские буквы, цифры, точка, дефис или подчёркивание. Настоящая почта не нужна. Если такой логин уже есть, ему вернётся доступ, а пароль останется прежним.</p><label>Логин психолога<input id="se" autocapitalize="off" autocomplete="off" placeholder="например, ivanova" required></label><label>Пароль (от 8 символов)<input id="sp" type="text" minlength="8" autocomplete="off" required></label><button>Добавить</button></form><div class="card"><h2>Сотрудники</h2><div id="st"></div></div>`;
+  const show=async()=>{const l=check(await db.rpc("staff_list"));if($("#st"))$("#st").innerHTML=l.map(x=>`<div class="q row"><span class="grow">${esc(shortName(x.email))} <span class="mu">· ${x.is_admin?"администратор":"психолог"}</span></span>${x.is_admin?"":`<button class="g" data-r="${esc(x.user_id)}">Убрать доступ</button>`}</div>`).join("")};
+  $("#f").onsubmit=async e=>{e.preventDefault();const form=e.target,login=$("#se").value.trim().toLowerCase(),password=$("#sp").value,b=form.querySelector("button");b.disabled=true;
+    if(!/^[a-z0-9._-]{3,30}$/.test(login)){b.disabled=false;return toast("Логин: 3–30 символов, только латинские буквы, цифры, точка, дефис или _")}
+    const email=toEmail(login);
     try{
       // отдельное подключение, чтобы администратор не вышел из своего аккаунта
       const tmp=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"new-staff"}});
