@@ -21,11 +21,11 @@ button.g{background:transparent;color:var(--tx);border-color:var(--bd)}button:di
 .bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;background:var(--ac);transition:width .5s}
 .q{padding:12px 0;border-bottom:1px solid var(--bd)}.opt{display:block;padding:10px;border:1px solid var(--bd);border-radius:10px;margin:6px 0;cursor:pointer;transition:.2s}.opt:hover,.opt:has(:checked){border-color:var(--ac)}.opt input{width:auto;margin:0 8px 0 0}
 .lib{display:grid;gap:10px}.lib>div{border:1px solid var(--bd);border-radius:10px;padding:12px}
-.card{animation:in .3s}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.card{animation:in .5s cubic-bezier(.22,.8,.3,1) backwards}#body .card{animation:none}@keyframes in{from{opacity:0;transform:translateY(8px)}}
 .flash{animation:f 2s}@keyframes f{from{background:rgba(107,181,163,.35)}}
 #toasts{position:fixed;right:12px;bottom:12px;display:grid;gap:8px}#toasts div{background:var(--tx);color:var(--bg);padding:11px 14px;border-radius:10px;animation:in .3s}
 @media(min-width:960px){main.wide{max-width:1240px}.cols{display:grid;grid-template-columns:320px 1fr;gap:14px;align-items:start}.side{position:sticky;top:14px}.lib{grid-template-columns:1fr 1fr}}
-.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:5;animation:fade .25s}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:5;animation:fade .4s ease}
 .sheet{background:var(--card);border:1px solid var(--bd);border-radius:20px 20px 0 0;width:100%;max-width:620px;max-height:90vh;overflow:auto;padding:20px;animation:up .35s cubic-bezier(.2,.8,.2,1)}
 @media(min-width:700px){.ov{align-items:center;padding:20px}.sheet{border-radius:20px}}
 .ov.bye{opacity:0;transition:opacity .2s}.ov.bye .sheet{transform:translateY(30px);transition:transform .2s}
@@ -39,7 +39,7 @@ button{transition:transform .15s,filter .15s,border-color .2s}button:hover{filte
 .q{animation:in .4s backwards}.opt:active{transform:scale(.98)}.opt:has(:checked){background:var(--bg)}
 @media(max-width:700px){table{min-width:0}table,tbody,tr,td{display:block;width:100%}tr:first-child{display:none}tr{border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:var(--bg)}td{border:0;padding:5px 0}td button{width:100%}.tw{overflow:visible}.sheet{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}.sheet button[data-close]{width:100%}}
 .grip{height:30px;margin:-12px 0 4px;display:flex;justify-content:center;align-items:flex-start;padding-top:8px;touch-action:none;cursor:grab}.grip:before{content:"";width:48px;height:5px;border-radius:9px;background:var(--bd)}
-.help{width:34px;padding:6px 0!important;font-weight:700}.top{align-items:center}
+.help{margin-left:6px;width:34px;padding:6px 0!important;font-weight:700}.top{align-items:center}
 .ans{background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:8px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 code{text-transform:uppercase;font-size:18px;font-weight:700;letter-spacing:2px}
@@ -70,8 +70,8 @@ details.sub{border:1px solid var(--bd);border-radius:14px;margin-top:10px}detail
 *{-webkit-tap-highlight-color:transparent}
 button,summary,.opt,.modes{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 button:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
-.sheet{animation:win .42s cubic-bezier(.2,.9,.25,1.12)}@keyframes win{from{transform:translateY(80px) scale(.94);opacity:0}}
-.ov{backdrop-filter:blur(4px)}.sheet>*{animation:item .4s .08s backwards}.sheet>:nth-child(n+3){animation-delay:.14s}.sheet>:nth-child(n+5){animation-delay:.2s}@keyframes item{from{opacity:0;transform:translateY(12px)}}
+.sheet{animation:win .55s cubic-bezier(.22,.8,.3,1)}@keyframes win{from{transform:translateY(46px) scale(.985);opacity:0}}
+.ov{backdrop-filter:blur(4px)}.sheet>*{animation:item .55s .08s cubic-bezier(.22,.8,.3,1) backwards}.sheet>:nth-child(n+3){animation-delay:.13s}.sheet>:nth-child(n+5){animation-delay:.18s}@keyframes item{from{opacity:0;transform:translateY(8px)}}
 @media(prefers-reduced-motion:reduce){.sheet,.sheet>*{animation:none}}
 .lvl{--c:var(--ac);border:2px solid var(--bd);border-radius:16px;padding:14px;margin:12px 0}.lvl .bar{margin:10px 0}.lvl .bar i{background:var(--c)}
 .lvl.z0{--c:#2f9e62;border-color:var(--c);background:rgba(47,158,98,.14)}.lvl.z1{--c:#d69a12;border-color:var(--c);background:rgba(214,154,18,.16)}.lvl.z2{--c:#d64545;border-color:var(--c);background:rgba(214,69,69,.16)}
@@ -85,7 +85,7 @@ button.mini{padding:6px 12px;font-size:13px;border-radius:99px}
 </style></head><body><main id="app"><p class="mu">Загрузка…</p></main><div id="toasts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION="Бета 20";
+const VERSION="Бета 21";
 // ===== ВСТАВЬТЕ ДАННЫЕ СВОЕГО ПРОЕКТА SUPABASE =====
 const SUPABASE_URL = "https://lqrjqoknrywfjaqafqxv.supabase.co";
 const SUPABASE_KEY = "sb_publishable_NWLUu0BnE3e4A39lqnJJOg_wOomi8Xp"; // НЕ secret и НЕ service_role!
@@ -171,10 +171,26 @@ LIB.push({title:"Профориентация: подробный опрос",de
 LIB.push({title:"Учебные трудности: подробный опрос",description:"Высокий балл: трудностей в учёбе больше.",scale:OFT,questions:["Мне трудно понять объяснение", "Мне трудно запомнить новый материал", "Я долго делаю домашние задания", "Я теряю нить на уроке", "Мне трудно переписывать с доски", "Я путаюсь в заданиях", "Мне трудно планировать работу", "Я теряюсь, когда спрашивают неожиданно", "Мне нужно много раз перечитывать текст", "Мне трудно удерживать внимание на уроке", "Я не успеваю за темпом класса", "Я стесняюсь попросить объяснить ещё раз", "Мне кажется, что я учусь хуже других", "Из-за трудностей мне не хочется учиться"]});
 LIB.push({title:"Социальные навыки: подробный опрос",description:"Высокий балл: социальные навыки выражены лучше.",scale:USU,questions:["Я здороваюсь и отвечаю на приветствие", "Я умею начать разговор", "Я слушаю, не перебивая", "Я прошу о помощи вежливо", "Я говорю о своих чувствах спокойно", "Я умею отказывать, не обижая", "Я умею извиняться", "Я благодарю за помощь", "Я стараюсь понять других", "Я умею договариваться", "Я справедлив(а) в играх и делах", "Я могу поддержать разговор", "Я замечаю, когда мешаю другим", "Я умею работать в паре или группе"]});
 GOOD.push("Любознательность","Режим дня","Инициатива и лидерство","Ответственность","Профориентация: подробный опрос","Социальные навыки: подробный опрос");
+LIB.push({title:"Благодарность",description:"Высокий балл: больше благодарности и внимания к хорошему.",scale:OFT,questions:["Я замечаю хорошее, что происходит вокруг", "Я говорю «спасибо», когда мне помогают", "Я вспоминаю приятные моменты дня", "Мне нравится делать добрые дела", "Я радуюсь успехам других", "Я ценю поддержку близких"]});
+LIB.push({title:"Раздражение и вспыльчивость",description:"Высокий балл: раздражение возникает чаще.",scale:OFT,questions:["Меня легко вывести из себя", "Я повышаю голос, когда злюсь", "Мне трудно сдержаться в споре", "Я сильно злюсь, когда что-то не получается", "Я долго не могу остыть после ссоры", "Из-за раздражения я говорю лишнее"]});
+LIB.push({title:"Чувство принадлежности",description:"Высокий балл: ученик чувствует себя частью школы.",scale:YES,questions:["Я чувствую себя частью класса", "Меня принимают таким(ой), какой(ая) я есть", "У меня есть своё место среди ребят", "Я участвую в жизни школы", "Меня считают своим(ей)", "Мне хочется приходить в школу ради общения"]});
+LIB.push({title:"Скука на уроках",description:"Высокий балл: на уроках скучнее.",scale:OFT,questions:["Мне скучно на уроках", "Я смотрю на часы", "Я отвлекаюсь на посторонние занятия", "Материал кажется мне неинтересным", "Мне хочется, чтобы урок поскорее закончился", "Я не вижу, зачем мне это нужно"]});
+LIB.push({title:"Здоровые привычки",description:"Высокий балл: больше полезных привычек.",scale:USU,questions:["Я пью достаточно воды", "Я ем овощи или фрукты", "Я завтракаю", "Я гуляю на свежем воздухе", "Я занимаюсь спортом или зарядкой", "Я ограничиваю время перед экраном", "Я ложусь спать вовремя", "Я мою руки перед едой", "Я делаю перерывы в учёбе", "Я обращаю внимание на своё самочувствие"]});
+LIB.push({title:"Интернет-грамотность",description:"Высокий балл: ученик осторожнее и грамотнее в сети.",scale:USU,questions:["Я проверяю, кто мне пишет", "Я не делюсь личными данными с незнакомыми", "Я придумываю надёжные пароли", "Я проверяю информацию в нескольких источниках", "Я не открываю подозрительные ссылки", "Я рассказываю взрослым о неприятном в сети", "Я не пересылаю чужие фото без разрешения", "Я вежлив(а) в переписке", "Я закрываю доступ к своим страницам от посторонних", "Я знаю, как заблокировать неприятного собеседника"]});
+LIB.push({title:"Упорство",description:"Высокий балл: упорства больше.",scale:USU,questions:["Я продолжаю, когда трудно", "Я возвращаюсь к делу после неудачи", "Я довожу начатое до конца", "Я не бросаю дело из-за скуки", "Я пробую другой способ, если первый не получился", "Я терплю неудобство ради цели", "Я не сдаюсь после первой ошибки", "Я ставлю маленькие цели", "Я радуюсь, когда преодолеваю трудность", "Я напоминаю себе, зачем начал(а)"]});
+LIB.push({title:"Самоконтроль",description:"Высокий балл: самоконтроль выражен лучше.",scale:USU,questions:["Я думаю, прежде чем сказать", "Я сдерживаюсь, когда хочется отвлечься", "Я выполняю дела до развлечений", "Я могу подождать, не торопя события", "Я остаюсь спокойным(ой) в споре", "Я контролирую время в играх и телефоне", "Я замечаю свои порывы", "Я могу отказаться от лишнего", "Я стараюсь не перебивать", "Я возвращаюсь к делу после отвлечения"]});
+LIB.push({title:"Страхи и опасения",description:"Высокий балл: страхов и опасений больше.",scale:FREQ,questions:["Я боюсь незнакомых ситуаций", "Я боюсь ошибиться при всех", "Я боюсь остаться один(одна)", "Я боюсь темноты или резких звуков", "Я боюсь плохих оценок", "Я боюсь, что со мной или близкими что-то случится", "Я боюсь новых людей", "Я боюсь подвести других", "Я боюсь высоты или толпы", "Из-за страхов я отказываюсь от интересных дел"]});
+LIB.push({title:"Школьное выгорание: подробный опрос",description:"Высокий балл: признаков усталости от школы больше.",scale:DAYS,questions:["Я устал(а) от школы", "Мне трудно заставить себя учиться", "Я чувствую, что учёба бесполезна", "Мне всё безразлично", "Я стал(а) хуже учиться, чем раньше", "Я быстро выматываюсь на уроках", "Мне хочется пропустить школу", "Я раздражаюсь на одноклассников", "Мне трудно радоваться успехам", "Я чувствую пустоту после школы", "Мне трудно сосредоточиться", "Я откладываю дела", "Я не нахожу сил на увлечения", "Я чувствую, что от меня требуют слишком много", "Я не вижу, как мне отдохнуть от школьных дел"]});
+LIB.push({title:"Позитивное мышление: подробный опрос",description:"Высокий балл: позитивного взгляда больше.",scale:OFT,questions:["Я замечаю хорошее в трудной ситуации", "Я верю, что смогу справиться", "Я вспоминаю свои успехи", "Я говорю себе поддерживающие слова", "Я вижу в ошибках способ научиться", "Я ищу решения, а не виноватых", "Я радуюсь мелочам", "Я думаю о том, что в моих силах", "Я надеюсь на хороший результат", "Я принимаю помощь", "Я предполагаю лучшее о людях", "Я отдыхаю, когда устал(а)", "Я ставлю посильные цели", "Я ценю то, что у меня есть"]});
+LIB.push({title:"Самооценка: подробный опрос",description:"Высокий балл: самооценка выше.",scale:YES,questions:["Я ценю себя", "Я считаю, что у меня есть достоинства", "Я доволен(льна) собой", "Мне комфортно среди людей", "Я справляюсь с трудностями", "Я могу сказать «нет»", "Я могу попросить о помощи", "Я не боюсь высказывать своё мнение", "Я принимаю комплименты", "Я прощаю себе ошибки", "Я уверен(а) в своих решениях", "Я знаю, что имею право на отдых", "Я не сравниваю себя с другими постоянно", "Я рад(а) быть собой"]});
+GOOD.push("Благодарность","Чувство принадлежности","Здоровые привычки","Интернет-грамотность","Упорство","Самоконтроль","Позитивное мышление: подробный опрос","Самооценка: подробный опрос");
 const GROUPS=[["Быстрые тесты","до 7 вопросов",n=>n<=7],["Средние тесты","8–12 вопросов",n=>n>7&&n<=12],["Углублённые тесты","от 13 вопросов",n=>n>12]];
 const opened=new Set();
-const grouped=(list,item)=>GROUPS.map(([name,about,fit],g)=>{const l=list.filter(t=>fit(t.questions.length));return l.length?`<details class="sub" data-g="${g}" ${opened.has(g)?"open":""}><summary><span>${name} <span class="mu">(${l.length}) · ${about}</span></span></summary><div class="lib inner">${l.map(item).join("")}</div></details>`:""}).join("");
-document.addEventListener("toggle",e=>{const g=e.target.dataset?.g;if(g!==undefined)e.target.open?opened.add(+g):opened.delete(+g)},true);
+let tq="";
+const tfilter=(list,q)=>{const w=norm(q).split(/\s+/).filter(Boolean);return w.length?list.filter(t=>w.every(x=>norm(t.title+" "+(t.description||"")).includes(x))):list};
+const grouped=(list,item,q="")=>{list=tfilter(list,q);if(!list.length)return'<p class="mu">Ничего не найдено</p>';const f=!!norm(q);
+  return GROUPS.map(([name,about,fit],g)=>{const l=list.filter(t=>fit(t.questions.length));return l.length?`<details class="sub" data-g="${g}" ${f?'data-f="1"':""} ${opened.has(g)||f?"open":""}><summary><span>${name} <span class="mu">(${l.length}) · ${about}</span></span></summary><div class="lib inner">${l.map(item).join("")}</div></details>`:""}).join("")};
+document.addEventListener("toggle",e=>{const g=e.target.dataset?.g;if(g!==undefined&&!e.target.dataset.f)e.target.open?opened.add(+g):opened.delete(+g)},true);
 const same=(a,b)=>a.scale.map(o=>o.l).join()===b.scale.map(o=>o.l).join();
 const stale=t=>tests.some(x=>x.title===t.title&&!same(x,t));
 
@@ -269,6 +285,7 @@ function labView(){
     if(key==="experiments")labView()};
 }
 const CHANGELOG=[
+["Бета 21","Анимации стали мягче, у каждой вкладки своя|Кнопка «?» теперь рядом с номером беты|Поиск по тестам во вкладке «Тесты» и в окне выбора теста|Новые тесты, всего 71"],
 ["Бета 20","Окна можно закрыть, потянув вниз за полоску сверху или нажав на неё|Кнопка «?» с описанием беты теперь есть у всех психологов|Аккаунты без прав психолога удаляются, войти без прав нельзя"],
 ["Бета 19","Роль «тех. админ» убрана: вкладка «Эксперименты» и кнопка «Что нового» теперь у администратора|Новые тесты, всего 59"],
 ["Бета 18","Вкладка «Эксперименты» с общим переключателем и отдельными функциями|Повторное нажатие на ту же вкладку больше не запускает анимацию|Занятый логин психолога теперь отклоняется, чтобы никто не получил права по чужой регистрации|Кнопка «Что нового»"],
@@ -304,8 +321,8 @@ async function load(){
 
 function teacher(){
   app.className="wide";
-  app.innerHTML=`<div class="top"><button type="button" class="g mode help" id="log" aria-label="Что нового">?</button>${themeButtons()}</div><div class="row"><h1 class="grow">${admin?"Кабинет администратора":"Кабинет психолога"}</h1><button class="g" id="out">Выйти</button></div>
-  <p class="row"><button id="t1" class="${tab==="students"?"":"g"}">Ученики</button><button id="t2" class="${tab==="tests"?"":"g"}">Тесты</button>${admin?`<button id="t4" class="${tab==="lab"?"":"g"}">Эксперименты</button>`:""}${admin?`<button id="t3" class="${tab==="staff"?"":"g"}">Психологи</button>`:""}</p><div id="body"></div><p class="mu" style="text-align:center">${VERSION}</p>`;
+  app.innerHTML=`${modes()}<div class="row"><h1 class="grow">${admin?"Кабинет администратора":"Кабинет психолога"}</h1><button class="g" id="out">Выйти</button></div>
+  <p class="row"><button id="t1" class="${tab==="students"?"":"g"}">Ученики</button><button id="t2" class="${tab==="tests"?"":"g"}">Тесты</button>${admin?`<button id="t4" class="${tab==="lab"?"":"g"}">Эксперименты</button>`:""}${admin?`<button id="t3" class="${tab==="staff"?"":"g"}">Психологи</button>`:""}</p><div id="body"></div><p class="mu" style="text-align:center">${VERSION} <button type="button" class="g mode help" id="log" aria-label="Что нового">?</button></p>`;
   $("#out").onclick=leave;$("#t1").onclick=()=>{if(tab!=="students"){tab="students";teacher()}};$("#t2").onclick=()=>{if(tab!=="tests"){tab="tests";teacher()}};
   if(admin)$("#t3").onclick=()=>{if(tab!=="staff"){tab="staff";teacher()}};
   $("#log").onclick=changelog;
@@ -322,8 +339,9 @@ function teacher(){
     if($("#bulk"))$("#bulk").onclick=bulk;
     $("#ts").onclick=picker;options();live();
   }else{
-    $("#body").innerHTML=`<details class="card"><summary>Готовые тесты</summary><div class="inner"><button id="all">Добавить и обновить все</button><p class="mu">Простые авторские опросники для первичного наблюдения, не для диагностики.</p><div id="lib"></div></div></details>
-    <details class="card"><summary><span>Мои тесты <span class="mu" id="cnt"></span></span></summary><div class="inner" id="mine"></div></details>
+    $("#body").innerHTML=`<div class="card"><label>Поиск по тестам<input id="tq" type="search" placeholder="Название или тема" autocomplete="off" value="${esc(tq)}"></label></div>
+    <details class="card" id="d1"><summary>Готовые тесты</summary><div class="inner"><button id="all">Добавить и обновить все</button><p class="mu">Простые авторские опросники для первичного наблюдения, не для диагностики.</p><div id="lib"></div></div></details>
+    <details class="card" id="d2"><summary><span>Мои тесты <span class="mu" id="cnt"></span></span></summary><div class="inner" id="mine"></div></details>
     <details class="card"><summary>Создать свой тест</summary><form novalidate class="inner" id="f"><label>Название<input id="tt" required></label><label>Вопросы (каждый с новой строки)<textarea id="tq" required></textarea></label><label>Ответы в формате «текст=балл»<textarea id="tsc">${SCALE.map(o=>o.l+"="+o.s).join("\n")}</textarea></label><button>Сохранить</button></form></details>`;
     $("#all").onclick=()=>addTests(LIB);
     $("#lib").onclick=e=>{const i=e.target.dataset.i;if(i!==undefined)addTests([LIB[i]])};
@@ -376,7 +394,10 @@ function ask(title,yes="Удалить"){
 let chosen="";
 function picker(){
   if(!tests.length)return toast("Сначала добавьте тест во вкладке «Тесты»");
-  const o=modal(`<h2>Какой тест выбрать?</h2>${grouped(tests,t=>`<button type="button" class="pick ${t.id===chosen?"on":""}" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><span class="mu">${esc(t.description||"Свой тест")} Вопросов: ${t.questions.length}.</span></button>`)}<p><button type="button" class="g" data-close>Закрыть</button></p>`);
+  const item=t=>`<button type="button" class="pick ${t.id===chosen?"on":""}" data-id="${esc(t.id)}"><b>${esc(t.title)}</b><span class="mu">${esc(t.description||"Свой тест")} Вопросов: ${t.questions.length}.</span></button>`;
+  const o=modal(`<h2>Какой тест выбрать?</h2><input id="pq" type="search" placeholder="Поиск по тестам" autocomplete="off"><div id="plist"></div><p><button type="button" class="g" data-close>Закрыть</button></p>`);
+  const draw=()=>o.querySelector("#plist").innerHTML=grouped(tests,item,o.querySelector("#pq").value);
+  draw();o.querySelector("#pq").oninput=draw;
   o.addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(b){chosen=b.dataset.id;options();o.close()}});
 }
 const COLORS=false;
@@ -497,9 +518,10 @@ async function staff(){
 }
 function lists(){
   if(!$("#lib"))return;
-  $("#lib").innerHTML=grouped(LIB,t=>{const i=LIB.indexOf(t);const has=tests.some(x=>x.title===t.title);return`<div><b>${esc(t.title)}</b><p class="mu">${esc(t.description)} Вопросов: ${t.questions.length}.</p><p class="mu">Ответы: ${t.scale.map(o=>esc(o.l)).join(" · ")}</p><button data-i="${i}" ${has&&!stale(t)?"disabled":""}>${has?stale(t)?"Обновить":"Добавлен":"Добавить"}</button></div>`});
+  $("#lib").innerHTML=grouped(LIB,t=>{const i=LIB.indexOf(t);const has=tests.some(x=>x.title===t.title);return`<div><b>${esc(t.title)}</b><p class="mu">${esc(t.description)} Вопросов: ${t.questions.length}.</p><p class="mu">Ответы: ${t.scale.map(o=>esc(o.l)).join(" · ")}</p><button data-i="${i}" ${has&&!stale(t)?"disabled":""}>${has?stale(t)?"Обновить":"Добавлен":"Добавить"}</button></div>`},tq);
+  const sf=$("#tq");if(sf&&!sf.oninput)sf.oninput=e=>{tq=e.target.value;if(norm(tq)){$("#d1").open=true;$("#d2").open=true}lists()};
   $("#cnt").textContent=tests.length?`(${tests.length})`:"";
-  $("#mine").innerHTML=tests.map(t=>`<div class="q row"><span class="grow">${esc(t.title)} <span class="mu">· вопросов: ${t.questions.length}</span></span><button class="g" data-x="${esc(t.id)}">Удалить</button></div>`).join("")||'<p class="mu">Пока пусто</p>';
+  $("#mine").innerHTML=tfilter(tests,tq).map(t=>`<div class="q row"><span class="grow">${esc(t.title)} <span class="mu">· вопросов: ${t.questions.length}</span></span><button class="g" data-x="${esc(t.id)}">Удалить</button></div>`).join("")||`<p class="mu">${tests.length?"Ничего не найдено":"Пока пусто"}</p>`;
 }
 function live(){
   filters();
@@ -516,5 +538,18 @@ function live(){
 if(!window.supabase||!SUPABASE_URL.startsWith("https://"))app.innerHTML='<div class="card"><h2>Сайт ещё не настроен</h2><p>Укажите SUPABASE_URL и SUPABASE_KEY в файле index.html и проверьте интернет.</p></div>';
 else{db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);db.auth.getSession().then(({data})=>data.session?enter():login())}
 // плавное появление каждого нового экрана
-new MutationObserver(()=>{if(!matchMedia("(prefers-reduced-motion: reduce)").matches)app.animate([{opacity:0,transform:"translateX(24px)"},{opacity:1,transform:"none"}],{duration:320,easing:"cubic-bezier(.2,.8,.2,1)"})}).observe(app,{childList:true});
+// у каждой вкладки своё мягкое появление
+const TAB_ANIM={
+  students:[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],
+  tests:[{opacity:0,transform:"translateX(18px)"},{opacity:1,transform:"none"}],
+  lab:[{opacity:0,transform:"scale(.97)"},{opacity:1,transform:"none"}],
+  staff:[{opacity:0,transform:"translateX(-18px)"},{opacity:1,transform:"none"}]};
+let wasCabinet=false;
+new MutationObserver(()=>{
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const body=$("#body"),ease="cubic-bezier(.22,.8,.3,1)";
+  if(body&&wasCabinet)body.animate(TAB_ANIM[tab]||TAB_ANIM.students,{duration:560,easing:ease});
+  else app.animate([{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:520,easing:ease});
+  wasCabinet=!!body;
+}).observe(app,{childList:true});
 </script></body></html>
