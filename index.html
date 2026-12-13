@@ -243,7 +243,7 @@ function labView(){
     if(key==="experiments")labView()};
 }
 const CHANGELOG=[
-["Бета 22","Все старые тесты убраны, остались 3 научных открытых: PHQ-A, GAD-7, WHO-5|Уровни по официальным границам каждого теста, внизу указан источник и сайт|Тревожный ответ на последний вопрос PHQ-A подсвечивается красным у психолога"],
+["Бета 22","Все старые тесты (72) удаляются автоматически при входе психолога, остаются 3 научных открытых: PHQ-A, GAD-7, WHO-5|Уровни по официальным границам каждого теста, внизу указан источник и сайт|Тревожный ответ на последний вопрос PHQ-A подсвечивается красным у психолога"],
 ["Бета 21","Анимации стали мягче, у каждой вкладки своя|Кнопка «?» теперь рядом с номером беты|Поиск по тестам во вкладке «Тесты» и в окне выбора теста|Новые тесты, всего 71"],
 ["Бета 20","Окна можно закрыть, потянув вниз за полоску сверху или нажав на неё|Кнопка «?» с описанием беты теперь есть у всех психологов|Аккаунты без прав психолога удаляются, войти без прав нельзя"],
 ["Бета 19","Роль «тех. админ» убрана: вкладка «Эксперименты» и кнопка «Что нового» теперь у администратора|Новые тесты, всего 59"],
@@ -269,9 +269,20 @@ async function enter(){
 }
 async function leave(){clearInterval(timer);if(channel)await db.removeChannel(channel);channel=null;await db.auth.signOut();students=[];tests=[];search="";klass="";login()}
 
+// Один раз при входе: удаляем все прежние тесты из базы (созданные до 14.12.2026) и добавляем 3 научных
+let cleaned=false;
+async function cleanup(list){
+  const CUT=Date.parse("2026-12-14T00:00:00Z");
+  const old=list.filter(t=>!LIB.some(l=>l.title===t.title)&&Date.parse(t.created_at)<CUT).map(t=>t.id);
+  if(old.length)check(await db.from("tests").delete().in("id",old));
+  const miss=LIB.filter(l=>!list.some(t=>t.title===l.title));
+  if(miss.length)check(await db.from("tests").insert(miss));
+  return{old:old.length,miss:miss.length};
+}
 async function load(){
   const [a,b]=await Promise.all([db.from("students").select("*").order("created_at",{ascending:false}),db.from("tests").select("*").order("created_at")]);
   const s=check(a);tests=check(b);
+  if(!cleaned){cleaned=true;try{const n=await cleanup(tests);if(n.old)toast(`Удалено старых тестов: ${n.old}`);if(n.old||n.miss)return load()}catch(e){}}
   if(!$("#body"))return;
   if(loaded)s.forEach(x=>{const o=students.find(y=>y.code===x.code);if(o&&o.status!==x.status){changed.add(x.code);toast(x.status==="done"?`${critFlag(x)?"🔴":"✅"} ${x.name}: тест завершён${critFlag(x)?". Есть тревожный ответ!":""}`:`▶️ ${x.name}: тест начат`)}});
   students=s;loaded=true;updated=new Date().toLocaleTimeString("ru-RU");
