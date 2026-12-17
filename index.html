@@ -85,7 +85,7 @@ button.mini{padding:6px 12px;font-size:13px;border-radius:99px}
 </style></head><body><main id="app"><p class="mu">Загрузка…</p></main><div id="toasts" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION="Бета 25";
+const VERSION="Бета 29";
 // ===== ВСТАВЬТЕ ДАННЫЕ СВОЕГО ПРОЕКТА SUPABASE =====
 const SUPABASE_URL = "https://lqrjqoknrywfjaqafqxv.supabase.co";
 const SUPABASE_KEY = "sb_publishable_NWLUu0BnE3e4A39lqnJJOg_wOomi8Xp"; // НЕ secret и НЕ service_role!
@@ -248,6 +248,63 @@ const META={
  [5,"ниже порога (0–5)",0,"Особых действий не нужно. При изменениях в поведении повторить опрос."],
  [12,"выше порога (6 и больше)",2,"Скрининг положительный, это не диагноз. Спокойная беседа о том, в каких ситуациях ученику тревожно (выступления, общение, внимание других). При необходимости обсудить с родителями консультацию специалиста."]]}
 };
+
+// ===== Методики с собственным подсчётом (КОС, Филлипс): вопросы вставляет психолог из своей копии =====
+const YN=[{l:"Да",s:1},{l:"Нет",s:0}];
+const T_KOS="КОС: коммуникативные и организаторские склонности",T_PH="Тест школьной тревожности Филлипса";
+const KOS_LV=["I — низкий","II — ниже среднего","III — средний","IV — высокий","V — очень высокий"];
+function kosCalc(s){
+  const v=vals(s),yes=i=>v[i-1]===1,no=i=>v[i-1]===0;
+  const range=(a)=>a;
+  const C=[1,5,9,13,17,21,25,29,33,37],Cn=[3,7,11,15,19,23,27,31,35,39],O=[2,6,10,14,18,22,26,30,34,38],On=[4,8,12,16,20,24,28,32,36,40];
+  const c=C.filter(yes).length+Cn.filter(no).length,o=O.filter(yes).length+On.filter(no).length;
+  const lv=(k,b)=>b.findIndex(x=>k<=x+1e-9);
+  const lc=lv(c/20,[.45,.55,.65,.75,1]),lo=lv(o/20,[.55,.65,.70,.80,1]);
+  const f=k=>String(k.toFixed(2)).replace(".",",");
+  return{score:c+o,max:40,level:`коммуникативные: ${KOS_LV[lc]}; организаторские: ${KOS_LV[lo]}`,head:"Профиль склонностей",
+    rec:"Это профориентационные склонности, а не оценка проблем. Обсудите с учеником, в каких видах деятельности он чувствует себя уверенно (общение, организация дел).",
+    i:-1,known:false,hint:"Профиль склонностей: цвет не используется",
+    html:`<div class="box"><b>Шкалы КОС</b><br>Коммуникативные склонности: ${c} из 20, показатель ${f(c/20)}, уровень ${KOS_LV[lc]}<br>Организаторские склонности: ${o} из 20, показатель ${f(o/20)}, уровень ${KOS_LV[lo]}</div>`};
+}
+const PH_PLUS=[11,20,22,24,25,30,35,36,38,39,41,43,44];
+const PH_F=[["Общая тревожность в школе",[2,4,7,12,16,21,23,26,28,46,47,48,49,50,51,52,53,54,55,56,57,58]],["Переживание социального стресса",[5,10,15,20,24,30,33,36,39,42,44]],["Фрустрация потребности в достижении успеха",[1,3,6,11,17,19,25,29,32,35,38,41,43]],["Страх самовыражения",[27,31,34,37,40,45]],["Страх ситуации проверки знаний",[2,7,12,16,21,26]],["Страх не соответствовать ожиданиям окружающих",[3,8,13,17,22]],["Низкая физиологическая сопротивляемость стрессу",[9,14,18,23,28]],["Проблемы и страхи в отношениях с учителями",[2,6,11,32,35,41,44,47]]];
+function phCalc(s){
+  const v=vals(s),bad=i=>v[i-1]!==undefined&&(v[i-1]===1)!==PH_PLUS.includes(i);
+  const tot=Array.from({length:58},(_,k)=>k+1).filter(bad).length,pc=tot/58*100;
+  const L=x=>x>75?"высокий":x>50?"повышенный":"в пределах нормы";
+  const i=pc>75?2:pc>50?1:0;
+  const rows=PH_F.map(([n,it])=>{const k=it.filter(bad).length,q=k/it.length*100;return`${esc(n)}: ${k} из ${it.length} (${Math.round(q)}%), уровень ${L(q)}`});
+  return{score:tot,max:58,level:`тревожность: ${L(pc)} (${Math.round(pc)}% несовпадений с ключом)`,head:HEAD[i],
+    rec:["Особых действий не нужно. Посмотрите факторы: если по отдельному фактору больше 50%, стоит побеседовать.","Повышенная школьная тревожность: индивидуальная беседа, посмотреть факторы и ответы по пунктам, повторить опрос через 2–4 недели.","Высокая школьная тревожность: не откладывать беседу, привлечь родителей, при необходимости обсудить помощь специалиста."][i],
+    i,known:true,html:`<div class="box"><b>Факторы тревожности</b><br>${rows.join("<br>")}</div>`};
+}
+const METH={[T_KOS]:{n:40,d:"Коммуникативные и организаторские склонности, 40 вопросов «да» или «нет», с 14 лет. Две шкалы, уровни I–V. Профориентационная методика, не диагностика проблем."},[T_PH]:{n:58,d:"Школьная тревожность, 58 вопросов «да» или «нет», с 10 лет. Подсчёт несовпадений с ключом, общий уровень и 8 факторов."}};
+Object.assign(META,{
+[T_KOS]:{calc:kosCalc,src:"Синявский В. В., Федоришин Б. А. (1980). Уровни по таблицам из школьных методических материалов. Вопросы методики в приложении не хранятся (авторские права): их вставляет психолог из своей копии. Описание: https://psytests.org/work/kosA.html"},
+[T_PH]:{calc:phCalc,src:"Phillips (1978); русская версия: Битянова М. Р. и др., «Работа психолога в начальной школе» (1998). Ключ и 8 факторов по этому изданию: больше 50% несовпадений повышенная, больше 75% высокая тревожность. Вопросы в приложении не хранятся (авторские права): их вставляет психолог из своей копии. Описание: https://psytests.org/psystate/phillips.html"}
+});
+
+// Гинзбург, «Изучение учебной мотивации» (5 класс): 4 вопроса, в каждом выбрать 3 варианта. В приложении это 12 вопросов «выбор k из 3».
+const T_GN="Гинзбург: изучение учебной мотивации (5 класс)";
+const GN_L="абвгдежзик".split("").map((l,i)=>({l,s:i}));
+const GN_P=[[2,3,4,4,3,3,3,0,0,5],[3,3,0,4,1,3,5,3],[5,3,3,3,3,0,0,4],[5,2,3,3,3,3,4,0,0]];
+const GN_M=["ОПССПППВВУ","ППВСИПУП","УППППВВС","УОППППСВВ"];
+const GN_N={У:"учебный",С:"социальный",П:"позиционный",О:"оценочный",И:"игровой",В:"внешний"};
+function gnCalc(s){
+  const v=vals(s);let sum=0,dup=0;const cnt={};
+  for(let q=0;q<4;q++){const ch=[...new Set(v.slice(q*3,q*3+3))];if(ch.length<3)dup++;
+    ch.forEach(j=>{const pt=GN_P[q][j];if(pt===undefined)return;sum+=pt;const m=GN_M[q][j];cnt[m]=(cnt[m]||0)+1})}
+  const lv=sum>=41?0:sum>=33?1:sum>=25?2:sum>=15?3:4,names=["I — очень высокий","II — высокий","III — нормальный (средний)","IV — сниженный","V — низкий"];
+  const i=lv<=2?0:lv===3?1:2;
+  return{score:sum,max:49,level:`уровень учебной мотивации: ${names[lv]}`,head:HEAD[i],
+    rec:["Мотивация учения в норме или выше. Поддерживать интерес, при изменениях повторить опрос.","Мотивация снижена: спокойная беседа о том, что мешает и что помогает учиться, наблюдение, повторить опрос через 1–2 месяца.","Низкая мотивация учения: индивидуальная беседа, обсудить трудности с учителями и родителями, наметить поддержку."][i],
+    i,known:true,html:`<div class="box"><b>Выборы мотивов</b><br>${Object.keys(GN_N).map(k=>`${GN_N[k]}: ${cnt[k]||0}`).join("<br>")}${dup?`<br><span class="er">В ${dup} вопросах один вариант выбран несколько раз: проверьте ответы.</span>`:""}<br><span class="mu">Всего выборов 12. Благоприятны, когда преобладают учебный и социальный мотивы.</span></div>`};
+}
+const gnBlocks=t=>t.split(/\n\s*\n/).map(b=>b.split("\n").map(x=>x.trim()).filter(Boolean).join(" ")).filter(Boolean);
+Object.assign(METH,{[T_GN]:{n:4,unit:"Вопросов анкеты",d:"Учебная мотивация при переходе в основную школу, 4 вопроса, в каждом нужно выбрать 3 разных варианта. Итог: уровень I–V и выбранные мотивы.",
+  how:"Вставьте 4 вопроса анкеты. Каждый вопрос вместе с вариантами ответов (а, б, в…) должен быть отдельным блоком, блоки разделяйте пустой строкой. Ключ и подсчёт встроены, порядок вопросов и вариантов должен совпадать с оригиналом.",
+  parse:gnBlocks,build:b=>b.flatMap(t=>[1,2,3].map(k=>`Выбор ${k} из 3 (три разных варианта). ${t}`)),scale:GN_L}});
+Object.assign(META,{[T_GN]:{calc:gnCalc,src:"Гинзбург М. Р. (1976), «Изучение учебной мотивации»; ключ и уровни по школьной публикации для 5 класса. Баллы: внешний 0, игровой 1, оценка 2, позиционный 3, социальный 4, учебный 5. Вопросы в приложении не хранятся (авторские права): их вставляет психолог из своей копии. Описание: https://14art.uralschool.ru/file/download?id=1836"}});
 const HEAD=["Всё выглядит спокойно","Стоит присмотреться","Нужно ваше внимание"];
 const vals=s=>(s.answers||[]).map(a=>{const o=s.test.scale.find(x=>x.l===a.a);return o?o.s:0});
 const band=(b,v)=>b.find(x=>v<=x[0])||b[b.length-1];
@@ -255,6 +312,7 @@ const critFlag=s=>{const m=META[s.test&&s.test.title];return !!(m&&m.crit&&s.sta
 // Для тестов с обратными пунктами баллы пересчитываются здесь, база хранит сырую сумму
 function fixScore(s){
   const m=META[s.test&&s.test.title];
+  if(m&&m.calc&&s.status==="done"&&s.answers){const r=m.calc(s);s.score=r.score;s.max=r.max;return}
   if(!m||!m.rev||s.status!=="done"||!s.answers)return;
   const sc=s.test.scale.map(o=>o.s),mx=Math.max(...sc),mn=Math.min(...sc);
   s.score=vals(s).reduce((t,v,i)=>t+(m.rev.includes(i)?mx+mn-v:v),0);
@@ -262,6 +320,7 @@ function fixScore(s){
 }
 function summary(s){
   const m=META[s.test.title];if(!m)return summaryOld(s);
+  if(m.calc){const r=m.calc(s);return{p:Math.round(r.score/r.max*100),level:r.level,head:r.head,rec:r.rec,i:r.i,known:r.known,hint:r.hint}}
   if(m.neutral)return{p:Math.round(s.score/s.max*100),level:"официальных границ нет",head:"Оцените по ответам и динамике",rec:m.neutral,i:-1,known:false};
   const p=Math.round(s.score/s.max*100),b=band(m.bands,Number(s.score)),r={p,level:b[1],head:HEAD[b[2]],rec:b[3],i:b[2],known:true};
   if(critFlag(s)){r.i=2;r.head=HEAD[2];r.rec="Сначала личная беседа по пункту 9 (мысли о смерти или о причинении себе вреда). "+r.rec}
@@ -270,6 +329,7 @@ function summary(s){
 function extra(s){
   const m=META[s.test.title];if(!m)return`<p>${zone(s)}</p>`;
   return(critFlag(s)?'<div class="lvl z2"><b>⚠ Пункт 9: ответ не «ни разу»</b><br>Ученик отметил мысли о смерти или о причинении себе вреда. Поговорите с ним лично в этот же день и действуйте по школьному порядку кризисного реагирования, даже если общий балл низкий.</div>':"")
+   +(m.calc&&s.status==="done"?m.calc(s).html:"")
    +`<p class="mu">Источник: ${linkify(m.src)}</p>`;
 }
 // ===== конец блока тестов =====
@@ -376,6 +436,10 @@ function labView(){
     if(key==="experiments")labView()};
 }
 const CHANGELOG=[
+["Бета 29","Импорт списка учеников: вставьте список (в том числе из Word или Excel), выберите класс и тест, и приложение само создаст всех учеников с кодами|Нумерация и повторы в списке убираются автоматически, класс можно указать прямо в строке|Список с кодами можно скопировать или выгрузить в Excel"],
+["Бета 28","Методика Гинзбурга «Изучение учебной мотивации» (5 класс) добавляется в тесты из раздела «Диагностика»: 4 вопроса по 3 выбора, баллы, уровни I–V и выбранные мотивы подсчитываются автоматически"],
+["Бета 27","КОС и тест Филлипса можно добавить в тесты прямо из раздела «Диагностика»: ключ, шкалы и уровни встроены, вопросы вставляются из вашей копии|Результат Филлипса показывает общий уровень и 8 факторов, КОС показывает две шкалы с уровнями I–V|Для Йовайши, Голланда, Гинзбурга и анкеты климата пока только ссылки"],
+["Бета 26","Новый раздел «Диагностика» во вкладке «Тесты»: методики из плана для 5 и 9–11 классов со ссылками на открытые источники и пометками об условиях использования|Исправлено: при создании своего теста вопросы брались из строки поиска"],
 ["Бета 25","Добавлено 3 теста, всего 18: GSE (самоэффективность), шкала процветания Динера, Mini-SPIN (социальная тревога)|Для тестов без официальных границ добавлен нейтральный режим: балл показывается без цветовой оценки, с пометкой «границ нет»"],
 ["Бета 24","Добавлено 3 теста, всего 15: BRS (устойчивость к стрессу), Westside (тревога перед экзаменами), Y-PSC (самочувствие и поведение подростков)|Ссылки на источники в карточках тестов теперь можно нажать"],
 ["Бета 23","Добавлено 9 научных тестов, всего 12: DASS-21 (депрессия, тревога, стресс), SMFQ, SWLS, MSPSS, CES-DC, SCARED, шкала самоуважения Розенберга|У каждого теста указаны источник, условия использования и ссылка|Пункты, которые считаются наоборот (CES-DC, Розенберг), теперь учитываются при подсчёте баллов"],
@@ -437,24 +501,26 @@ function teacher(){
   if(tab==="staff")return staff();
   if(tab==="lab"&&admin)return labView();
   if(tab==="students"){
-    $("#body").innerHTML=`<div class="cols"><form novalidate class="card side" id="f"><h2>Новый ученик</h2><label>Имя или шифр<input id="nm" required></label><label>Класс</label>${classField("kl")}<label>Тест</label><button type="button" class="field" id="ts"></button><button>Добавить</button><p class="mu">Код создаётся автоматически.</p>${labOn("bulk")?`<button type="button" class="g" id="bulk">Коды на весь класс</button>`:""}</form>
+    $("#body").innerHTML=`<div class="cols"><form novalidate class="card side" id="f"><h2>Новый ученик</h2><label>Имя или шифр<input id="nm" required></label><label>Класс</label>${classField("kl")}<label>Тест</label><button type="button" class="field" id="ts"></button><button>Добавить</button><p class="mu">Код создаётся автоматически.</p><button type="button" class="g" id="imp">Импорт списка</button>${labOn("bulk")?`<button type="button" class="g" id="bulk">Коды на весь класс</button>`:""}</form>
     <div class="card"><h2>Результаты</h2><label>Поиск ученика<input id="find" type="search" placeholder="Имя, фамилия или код" autocomplete="off" value="${esc(search)}"></label><p><button type="button" class="g" id="exp">Экспорт всех в Excel</button></p><div id="filters"></div><div id="live"></div></div></div>`;
     $("#filters").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.k!==undefined)klass=b.dataset.k;live()};
     $("#find").oninput=e=>{search=e.target.value;live()};$("#exp").onclick=()=>exportList(found(),filtered()?"spisok":"vse-ucheniki");
     $("#f").onsubmit=async e=>{e.preventDefault();const t=tests.find(x=>x.id===chosen),name=$("#nm").value.trim();if(!t)return picker();if(!name)return;
       check(await db.from("students").insert({code:genCode(),class_name:normClass($("#kl").value),name,test:{title:t.title,questions:t.questions,scale:t.scale}}));$("#nm").value="";load()};
     if($("#bulk"))$("#bulk").onclick=bulk;
+    $("#imp").onclick=importStudents;
     $("#ts").onclick=picker;options();live();
   }else{
     $("#body").innerHTML=`<div class="card"><label>Поиск по тестам<input id="tq" type="search" placeholder="Название или тема" autocomplete="off" value="${esc(tq)}"></label></div>
     <details class="card" id="d1" open><summary>Готовые тесты</summary><div class="inner"><button id="all">Добавить и обновить все</button><p class="mu">Научные открытые опросники для первичного скрининга, не для диагностики.</p><div id="lib"></div></div></details>
     <details class="card" id="d2"><summary><span>Мои тесты <span class="mu" id="cnt"></span></span></summary><div class="inner" id="mine"></div></details>
-    <details class="card"><summary>Создать свой тест</summary><form novalidate class="inner" id="f"><label>Название<input id="tt" required></label><label>Вопросы (каждый с новой строки)<textarea id="tq" required></textarea></label><label>Ответы в формате «текст=балл»<textarea id="tsc">${SCALE.map(o=>o.l+"="+o.s).join("\n")}</textarea></label><button>Сохранить</button></form></details>`;
+    <details class="card" id="d3"><summary>Диагностика</summary><div class="inner" id="diag"></div></details>
+    <details class="card"><summary>Создать свой тест</summary><form novalidate class="inner" id="f"><label>Название<input id="tt" required></label><label>Вопросы (каждый с новой строки)<textarea id="tqs" required></textarea></label><label>Ответы в формате «текст=балл»<textarea id="tsc">${SCALE.map(o=>o.l+"="+o.s).join("\n")}</textarea></label><button>Сохранить</button></form></details>`;
     $("#all").onclick=()=>addTests(LIB);
     $("#lib").onclick=e=>{const i=e.target.dataset.i;if(i!==undefined)addTests([LIB[i]])};
     $("#mine").onclick=async e=>{const id=e.target.dataset.x;if(id&&await ask("Удалить этот тест?")){check(await db.from("tests").delete().eq("id",id));load()}};
     $("#f").onsubmit=async e=>{e.preventDefault();const lines=v=>v.split("\n").map(x=>x.trim()).filter(Boolean);
-      const questions=lines($("#tq").value),scale=lines($("#tsc").value).map(x=>{const i=x.lastIndexOf("=");return{l:x.slice(0,i).trim(),s:i<0?NaN:Number(x.slice(i+1).trim()||NaN)}});
+      const questions=lines($("#tqs").value),scale=lines($("#tsc").value).map(x=>{const i=x.lastIndexOf("=");return{l:x.slice(0,i).trim(),s:i<0?NaN:Number(x.slice(i+1).trim()||NaN)}});
       if(!questions.length||scale.length<2||scale.some(o=>!o.l||!(o.s>=0))||!scale.some(o=>o.s>0))return toast("Нужны вопросы и минимум два ответа вида «текст=балл», баллы от 0");
       check(await db.from("tests").insert({title:$("#tt").value.trim(),questions,scale}));e.target.reset();load()};
     lists();
@@ -559,6 +625,39 @@ document.addEventListener("click",e=>{const f=e.target.closest(".cls");if(!f)ret
     if(b.id==="none")set("");
     if(b.id==="ok"){if(!num||!let_)return toast("Выберите и номер, и букву");set(num+let_)}});
 });
+// Импорт списка учеников: вставили список, получили коды
+function parseRoster(text){
+  const seen=new Set(),res=[],isK=x=>/^\d{1,2}\s*[А-Яа-яA-Za-z]$/.test(x);
+  text.split("\n").forEach(line=>{
+    let parts=line.split(/\t|;/).map(x=>x.trim()).filter(Boolean);
+    if(!parts.length)return;
+    if(parts.length>1&&/^\d+$/.test(parts[0]))parts.shift();
+    let k="";
+    if(parts.length>1&&isK(parts[parts.length-1]))k=normClass(parts.pop()).replace(/A/g,"А").replace(/B/g,"В");
+    const name=parts.join(" ").replace(/^\s*(\d+\s*[.)]|[-•*–—])\s*/,"").replace(/\s+/g," ").trim();
+    if(!name)return;
+    const key=norm(name)+"|"+k;if(seen.has(key))return;seen.add(key);res.push({name,k});
+  });
+  return res;
+}
+function importStudents(){
+  if(!tests.length)return toast("Сначала добавьте тест во вкладке «Тесты»");
+  const o=modal(`<h2>Импорт списка учеников</h2><p class="mu">Вставьте список, по одному ученику в строке (можно прямо из Word или Excel). Нумерация, маркеры и повторы удалятся сами. Если в строке через табуляцию или «;» указан класс (например, 5А), он будет использован.</p><label>Класс по умолчанию</label>${classField("ik")}<label>Тест<select id="it">${tests.map(t=>`<option value="${esc(t.id)}" ${t.id===chosen?"selected":""}>${esc(t.title)}</option>`).join("")}</select></label><label>Список<textarea id="il" style="min-height:170px" placeholder="Иванов Иван&#10;Петрова Анна"></textarea></label><p class="mu" id="ic">Учеников: 0</p><p class="row"><button type="button" id="iok">Создать коды</button><button type="button" class="g" data-close>Отмена</button></p>`);
+  o.querySelector("#il").oninput=()=>o.querySelector("#ic").textContent=`Учеников: ${parseRoster(o.querySelector("#il").value).length}`;
+  o.querySelector("#iok").onclick=async e=>{
+    const list=parseRoster(o.querySelector("#il").value),t=tests.find(x=>x.id===o.querySelector("#it").value);
+    if(!t)return toast("Выберите тест");if(!list.length)return toast("Вставьте список");if(list.length>100)return toast("Не больше 100 учеников за раз");
+    const k0=normClass(o.querySelector("#ik").value),b=e.target;b.disabled=true;
+    try{let r,rows;
+      for(let n=0;n<3;n++){const used=new Set(students.map(s=>s.code));
+        rows=list.map(x=>{let code;do code=genCode();while(used.has(code));used.add(code);return{code,name:x.name,class_name:x.k||k0,test:{title:t.title,questions:t.questions,scale:t.scale}}});
+        r=await db.from("students").insert(rows);if(!r.error||r.error.code!=="23505")break}
+      check(r);o.close();await load();
+      const w=modal(`<h2>Коды учеников (${rows.length})</h2><p class="mu">Тест: ${esc(t.title)}</p>${rows.map(x=>`<div class="ans">${esc(x.name)}${x.class_name?` <span class="mu">· ${esc(x.class_name)}</span>`:""}<br><code>${esc(x.code)}</code></div>`).join("")}<p class="row"><button type="button" id="cp">Скопировать список</button><button type="button" id="cx">Экспорт в Excel</button><button class="g" data-close>Закрыть</button></p>`);
+      w.querySelector("#cx").onclick=()=>exportList(rows.map(x=>({...x,status:"new"})),"kody-uchenikov");
+      w.querySelector("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(rows.map(x=>`${x.name}\t${x.class_name||""}\t${x.code.toUpperCase()}`).join("\n"));toast("Список скопирован")}catch(z){toast("Не удалось скопировать, используйте экспорт")}};
+    }finally{b.disabled=false}};
+}
 function bulk(){
   if(!tests.some(t=>t.id===chosen)){toast("Сначала выберите тест");return picker()}
   const t=tests.find(x=>x.id===chosen);
@@ -582,9 +681,9 @@ function bulk(){
     }finally{busy=false}};
 }
 function report(s){
-  const{p,level,head,rec,i,known}=summary(s),title=s.test.title;
+  const{p,level,head,rec,i,known,hint:hint2}=summary(s),title=s.test.title;
   // цвет показывает, насколько нужно внимание, а не просто высоту балла
-  const tone=known?"z"+i:"",hint=known?["Всё спокойно: срочных действий не нужно","Умеренно: стоит немного поработать","Важно: нужно обязательно поговорить"][i]:(META[title]&&META[title].neutral?"Официальных границ нет: смотрите ответы и динамику":"Свой тест: оцените по ответам");
+  const tone=known?"z"+i:"",hint=known?["Всё спокойно: срочных действий не нужно","Умеренно: стоит немного поработать","Важно: нужно обязательно поговорить"][i]:(hint2||(META[title]&&META[title].neutral?"Официальных границ нет: смотрите ответы и динамику":"Свой тест: оцените по ответам"));
   const win=modal(`<h2>${esc(s.name)}</h2><p class="mu">${esc(title)} · ${time(s.finished_at)}</p>
   <div class="lvl ${tone}"><div class="big">${p}%</div><div>${Number(s.score)} из ${Number(s.max)} баллов, уровень: ${esc(level)}</div><div class="bar"><i style="width:${p}%"></i></div><b>${hint}</b></div>
   ${extra(s)}
@@ -618,10 +717,50 @@ async function staff(){
   $("#st").onclick=async e=>{const id=e.target.dataset.r;if(id&&await ask("Убрать доступ у психолога?","Убрать")){check(await db.rpc("staff_remove",{p_id:id}));show()}};
   show();
 }
+const DIAG=[
+{g:"9–11 классы",items:[
+ {n:"Опросник профессиональной направленности (Л. Йовайши, версия Г. Резапкиной)",m:"декабрь",d:"Склонности к сферам: работа с людьми, умственный и физический труд, искусство, технические и материальные интересы.",
+  l:[["Онлайн-версия, psytests.org","https://psytests.org/work/yovops.html"],["Пособие «Профориентация: изучение интересов и склонностей», Самарский университет, 2024","https://repo.ssau.ru/jspui/bitstream/123456789/56516/1/978-5-7883-2069-4_2024.pdf"]],
+  w:"Первоисточник Йовайши найти не удалось, в школах используется версия Резапкиной."},
+ {n:"Типологический опросник Дж. Голланда",m:"декабрь",d:"Тип личности и тип профессиональной среды по теории Голланда.",
+  l:[["Пособие «Профориентация: изучение интересов и склонностей», Самарский университет, 2024","https://repo.ssau.ru/jspui/bitstream/123456789/56516/1/978-5-7883-2069-4_2024.pdf"]],
+  w:"Пособие содержит подборку профориентационных опросников. Перед использованием проверьте, какая именно версия Голланда в нём приведена."},
+ {n:"Коммуникативные и организаторские склонности (КОС)",t:T_KOS,m:"срок не виден на фото",d:"40 вопросов «да» или «нет», две шкалы: коммуникативные и организаторские склонности. Авторы В. В. Синявский, Б. А. Федоришин (1980).",
+  l:[["Описание и онлайн-версия, psytests.org","https://psytests.org/work/kosA.html"]],
+  w:"Ключ и подсчёт встроены. Вопросы вставьте из своей копии. На фото виден только пункт «Диагностика коммуникативных…», проверьте, что это именно КОС."}]},
+{g:"5 классы",items:[
+ {n:"«Изучение учебной мотивации» (М. Р. Гинзбург)",t:T_GN,m:"сентябрь",d:"Анкета из неоконченных предложений: нужно выбрать 3 варианта ответа. Итог: уровень мотивации учения и преобладающие мотивы.",
+  l:[["Анкета и ключ (школьная публикация)","https://14art.uralschool.ru/file/download?id=1836"],["Описание методики для 5 классов","https://sh-korneeva-r04.gosweb.gosuslugi.ru/netcat_files/32/50/Diagnostika_motivatsii_shkol_nikov.pdf"]],
+  w:"Ключ и уровни встроены. Вопросы вставьте из своей копии: 4 блока, каждый с вариантами ответов."},
+ {n:"Методика Филлипса (школьная тревожность)",t:T_PH,m:"октябрь",d:"58 вопросов «да» или «нет», 8 факторов тревожности. Подсчёт идёт по несовпадениям с ключом.",
+  l:[["Описание и онлайн-версия, psytests.org","https://psytests.org/psystate/phillips.html"]],
+  w:"Ключ и 8 факторов встроены по изданию Битянова и др. (1998). Вопросы вставьте из своей копии."},
+ {n:"Анкета «Определение психологического климата в классе»",m:"октябрь",d:"На фото название обрезано, точная методика не определена.",l:[],w:"Пришлите полное название или автора, и я найду открытый источник."}]}
+];
+function importMethod(title){
+  const m=METH[title];if(!m)return;
+  const parse=m.parse||(t=>t.split("\n").map(x=>x.trim().replace(/^\d+\s*[.)]\s*/,"")).filter(Boolean));
+  const o=modal(`<h2>${esc(title)}</h2><p class="mu">${esc(m.how||`Вставьте ${m.n} вопросов из вашей копии методики, по одному в строке, в исходном порядке. Нумерация «1.» или «1)» удалится сама. Ключ и подсчёт уже встроены, поэтому порядок вопросов должен совпадать с оригиналом.`)}</p><textarea id="dq" style="min-height:180px"></textarea><p class="mu" id="dc">${m.unit||"Вопросов"}: 0 из ${m.n}</p><p class="row"><button type="button" id="dok">Добавить в тесты</button><button type="button" class="g" data-close>Отмена</button></p>`);
+  const get=()=>parse(o.querySelector("#dq").value);
+  o.querySelector("#dq").oninput=()=>o.querySelector("#dc").textContent=`${m.unit||"Вопросов"}: ${get().length} из ${m.n}`;
+  o.querySelector("#dok").onclick=async e=>{const it=get();if(it.length!==m.n)return toast(`Нужно ровно ${m.n}, сейчас ${it.length}`);
+    const q=m.build?m.build(it):it,b=e.target;b.disabled=true;
+    try{check(await db.from("tests").insert({title,description:m.d,questions:q,scale:m.scale||YN}));o.close();toast("Методика добавлена в тесты");await load()}finally{b.disabled=false}};
+}
+function diagView(){
+  const el=$("#diag");if(!el)return;
+  const a=(t,u)=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="color:var(--ac);overflow-wrap:anywhere">${esc(t)}</a>`;
+  const w=norm(tq).split(/\s+/).filter(Boolean);
+  const groups=DIAG.map(g=>({g:g.g,items:g.items.filter(x=>{const t=norm(x.n+" "+x.d+" "+x.w);return w.every(z=>t.includes(z))})})).filter(g=>g.items.length);
+  el.innerHTML=`<p class="mu">Методики из годового плана. У КОС, теста Филлипса и методики Гинзбурга ключ и подсчёт встроены: нажмите «Добавить в тесты» и вставьте вопросы из своей копии (у методик нет открытой лицензии, поэтому сами вопросы в приложении не хранятся). Для остальных пока только ссылки на открытые копии. Проверьте условия и разрешение вашей школы.</p>`
+  +(groups.length?groups.map(g=>`<h2 style="margin-top:14px">${esc(g.g)}</h2><div class="lib">${g.items.map(x=>{const has=x.t&&tests.some(z=>z.title===x.t);return`<div><b>${esc(x.n)}</b><p class="mu">Срок: ${esc(x.m)}</p><p>${esc(x.d)}</p>${x.l.map(l=>`<p class="mu">${a(l[0],l[1])}</p>`).join("")}<p class="mu">${esc(x.w)}</p>${x.t?`<button type="button" data-dt="${esc(x.t)}" ${has?"disabled":""}>${has?"Добавлена в тесты":"Добавить в тесты"}</button>`:""}</div>`}).join("")}</div>`).join(""):'<p class="mu">Ничего не найдено</p>');
+  el.onclick=e=>{const b=e.target.closest("[data-dt]");if(b&&!b.disabled)importMethod(b.dataset.dt)};
+}
 function lists(){
   if(!$("#lib"))return;
+  diagView();
   $("#lib").innerHTML=grouped(LIB,t=>{const i=LIB.indexOf(t);const has=tests.some(x=>x.title===t.title);return`<div><b>${esc(t.title)}</b><p class="mu">${esc(t.description)} Вопросов: ${t.questions.length}.</p><p class="mu">Ответы: ${t.scale.map(o=>esc(o.l)).join(" · ")}</p><p class="mu">Источник: ${linkify(META[t.title].src)}</p><button data-i="${i}" ${has&&!stale(t)?"disabled":""}>${has?stale(t)?"Обновить":"Добавлен":"Добавить"}</button></div>`},tq);
-  const sf=$("#tq");if(sf&&!sf.oninput)sf.oninput=e=>{tq=e.target.value;if(norm(tq)){$("#d1").open=true;$("#d2").open=true}lists()};
+  const sf=$("#tq");if(sf&&!sf.oninput)sf.oninput=e=>{tq=e.target.value;if(norm(tq)){$("#d1").open=true;$("#d2").open=true;$("#d3").open=true}lists()};
   $("#cnt").textContent=tests.length?`(${tests.length})`:"";
   $("#mine").innerHTML=tfilter(tests,tq).map(t=>`<div class="q row"><span class="grow">${esc(t.title)} <span class="mu">· вопросов: ${t.questions.length}</span></span><button class="g" data-x="${esc(t.id)}">Удалить</button></div>`).join("")||`<p class="mu">${tests.length?"Ничего не найдено":"Пока пусто"}</p>`;
 }
@@ -631,27 +770,4 @@ function live(){
   const count=k=>students.filter(s=>s.status===k).length;
   el.innerHTML=`<div class="stats"><div><b>${students.length}</b>Всего</div><div><b>${count("started")}</b>Проходят</div><div><b>${count("done")}</b>Завершили</div></div>
   <p class="mu"><span class="dot ${online?"":"off"}"></span>Обновлено: ${esc(updated)}</p>`+(found().length?`<div class="tw"><table><tr><th>Ученик / код</th><th>Тест</th><th>Статус</th><th>Результат</th><th></th></tr>${found().map(s=>{const p=s.status==="done"&&s.max>0?Math.round(s.score/s.max*100):null;
-  return`<tr class="${changed.has(s.code)?"flash":""}"><td><b>${esc(s.name)}</b>${s.class_name?` <span class="mu">· ${esc(s.class_name)}</span>`:""}<br><code>${esc(s.code)}</code></td><td>${esc(s.test.title)}</td><td class="${esc(s.status)}">${{new:"не начал",started:"проходит",done:"завершил"}[s.status]}<div class="mu">${time(s.finished_at||s.started_at)}</div></td>
-  <td>${p===null?"—":`${Number(s.score)}/${Number(s.max)} (${p}%)<div class="bar"><i style="width:${p}%"></i></div><button class="g" data-o="${esc(s.code)}">Подробно</button>`}${zone(s)}${critFlag(s)?'<div class="er"><b>⚠ Тревожный ответ: нужна личная беседа</b></div>':""}${s.talked?'<div class="done">✓ Беседа проведена</div>':""}${s.note?`<div class="mu" style="white-space:pre-wrap;overflow-wrap:anywhere">Заметка: ${esc(s.note)}</div>`:""}</td><td><button class="g del" data-d="${esc(s.code)}">Удалить ученика</button></td></tr>`}).join("")}</table></div>`:`<p class="mu">${students.length?"Никого не найдено.":"Пока нет учеников."}</p>`);
-  changed.clear();
-  el.onclick=async e=>{const {o,d}=e.target.dataset;if(o)report(students.find(s=>s.code===o));if(d&&await ask("Удалить ученика и результат?")){check(await db.from("students").delete().eq("code",d));load()}};
-}
-
-if(!window.supabase||!SUPABASE_URL.startsWith("https://"))app.innerHTML='<div class="card"><h2>Сайт ещё не настроен</h2><p>Укажите SUPABASE_URL и SUPABASE_KEY в файле index.html и проверьте интернет.</p></div>';
-else{db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);db.auth.getSession().then(({data})=>data.session?enter():login())}
-// плавное появление каждого нового экрана
-// у каждой вкладки своё мягкое появление
-const TAB_ANIM={
-  students:[{opacity:0,transform:"translateY(14px)"},{opacity:1,transform:"none"}],
-  tests:[{opacity:0,transform:"translateX(18px)"},{opacity:1,transform:"none"}],
-  lab:[{opacity:0,transform:"scale(.97)"},{opacity:1,transform:"none"}],
-  staff:[{opacity:0,transform:"translateX(-18px)"},{opacity:1,transform:"none"}]};
-let wasCabinet=false;
-new MutationObserver(()=>{
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  const body=$("#body"),ease="cubic-bezier(.22,.8,.3,1)";
-  if(body&&wasCabinet)body.animate(TAB_ANIM[tab]||TAB_ANIM.students,{duration:560,easing:ease});
-  else app.animate([{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:520,easing:ease});
-  wasCabinet=!!body;
-}).observe(app,{childList:true});
-</script></body></html>
+  return`<tr class="${changed.has(s.code)?"flash":""}"><td><b>${esc(s.name)}</b>${s.class_name?` <span class="mu">· ${esc(s.class_name)}</span>`:""}<br><code>${esc(s.code)}</code></td><td>${esc(s.test.t
